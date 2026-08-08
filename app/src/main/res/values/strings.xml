@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Yatra</string>
+    <string name="login_button_desc">Login Button</string>
+    <string name="back">Back</string>
+    <string name="submit">Submit</string>
+    <string name="username_hint">Username</string>
+    <string name="email_hint">Email</string>
+    <string name="password_hint">Password</string>
+    <string name="create_account_title">Create an account</string>
+    <string name="signup_google">Sign up with Google</string>
+    <string name="or_separator">Or</string>
+    <string name="login_title">Login</string>
+    <string name="forgot_password">Forgot Password</string>
+    <string name="login_with_google">Login with Google</string>
+    <string name="sign_up">Sign Up</string>
+    <string name="error_enter_email">Enter Email</string>
+    <string name="error_enter_password">Enter Password</string>
+    <string name="registration_successful">Registration Successful</string>
+    <string name="registration_failed">Registration Failed</string>
+    <string name="login_successful">Login Successful</string>
+    <string name="authentication_failed">Authentication failed</string>
+    <string name="enter_email_password">Please enter email and password</string>
+    <string name="remember_me">Remember Me</string>
+    <string name="spot_ai">Spot AI</string>
+    <string name="back_desc">Back</string>
+    <string name="nexus_ai">Nexus AI</string>
+    <string name="listening">Listening...</string>
+    <string name="ask_me_anything">Ask me anything...</string>
+    <string name="send_message_desc">Send Message</string>
+    <string name="voice_input_desc">Voice Input</string>
+    <string name="spot_ai_name">Spot AI</string>
+    <string name="travel_companion">Your Travel Companion</string>
+    <string name="ask_spot_hint">Ask Spot anything...</string>
+    <string name="spot_thinking">Spot is thinking...</string>
+</resources>

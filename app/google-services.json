@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "163476421408",
+    "project_id": "cool-travel-planner",
+    "storage_bucket": "cool-travel-planner.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:163476421408:android:a97e1386d3aea259f77545",
+        "android_client_info": {
+          "package_name": "com.echo.yatra"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDK3ZK9n0scgmrxof4vjRH18QfnTBU5iO8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:163476421408:android:ea273431b9b08c15f77545",
+        "android_client_info": {
+          "package_name": "com.example.yatra"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDK3ZK9n0scgmrxof4vjRH18QfnTBU5iO8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
