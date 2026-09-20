@@ -12,7 +12,12 @@
           "package_name": "com.echo.yatra"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "163476421408-a137ica2vmc71nrigqen7b4h68cpj6df.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDK3ZK9n0scgmrxof4vjRH18QfnTBU5iO8"

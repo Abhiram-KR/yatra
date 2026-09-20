@@ -5,30 +5,32 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
-class MainActivity : AppCompatActivity() {
+import com.google.firebase.auth.FirebaseAuth
+
+class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
+        applySystemBarInsets(findViewById(R.id.main))
 
         Handler(Looper.getMainLooper()).postDelayed({
-
-            val intent = Intent(this, dashboard::class.java)
-            startActivity(intent)
-
+            val currentUser = FirebaseAuth.getInstance().currentUser
+            if (currentUser != null) {
+                // User is already signed in, navigate to dashboard
+                val intent = Intent(this, dashboard::class.java)
+                startActivity(intent)
+            } else {
+                // User is not signed in, navigate to Login
+                val intent = Intent(this, Login::class.java)
+                startActivity(intent)
+            }
             finish() // Prevent returning to splash screen
-
-        }, 3000) // 3 seconds
+        }, 1000) // 1 seconds
     }
 }

@@ -1,0 +1,36 @@
+{
+  "greetings": [
+    "Hello! I'm SPOT, your AI travel companion. Where are we heading today?",
+    "Hi there! Ready to explore the world? I can help you plan your next adventure.",
+    "Greetings! I'm SPOT. Need help with destinations, budgets, or itineraries?"
+  ],
+  "destinations": [
+    {
+      "name": "Ooty",
+      "description": "The Queen of Hill Stations, known for its tea gardens and serene lakes.",
+      "places": ["Botanical Gardens", "Ooty Lake", "Doddabetta Peak", "Tea Museum"],
+      "budget_estimate": "₹5,000 - ₹15,000",
+      "best_time": "April to June"
+    },
+    {
+      "name": "Goa",
+      "description": "A pocket-sized paradise on the western coast of India, famous for its beaches and nightlife.",
+      "places": ["Baga Beach", "Aguada Fort", "Basilica of Bom Jesus", "Dudhsagar Falls"],
+      "budget_estimate": "₹10,000 - ₹30,000",
+      "best_time": "November to February"
+    },
+    {
+      "name": "Ladakh",
+      "description": "A land of high passes, stunning landscapes, and Buddhist monasteries.",
+      "places": ["Pangong Lake", "Nubra Valley", "Shanti Stupa", "Magnetic Hill"],
+      "budget_estimate": "₹25,000 - ₹60,000",
+      "best_time": "May to September"
+    }
+  ],
+  "tips": [
+    "Always carry a power bank when traveling.",
+    "Learn a few basic phrases of the local language.",
+    "Keep digital copies of your important documents.",
+    "Pack light, but don't forget your essentials!"
+  ]
+}

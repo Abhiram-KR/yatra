@@ -1,4 +1,0 @@
-package network
-
-class SpotRepository {
-}

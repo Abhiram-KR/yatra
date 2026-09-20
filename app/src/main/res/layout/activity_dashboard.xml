@@ -1,270 +1,394 @@
 <?xml version="1.0" encoding="utf-8"?>
-
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F6F8FA">
+    android:background="@color/bg_dashboard">
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="100dp">
 
-            <!-- Header -->
-
-            <LinearLayout
+            <!-- Top Header -->
+            <RelativeLayout
                 android:layout_width="match_parent"
-                android:layout_height="300dp"
-                android:background="#1D5B58"
-                android:orientation="vertical"
-                android:padding="20dp">
+                android:layout_height="wrap_content">
 
-                <!-- Top Row -->
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical">
-
-                    <ImageView
-                        android:layout_width="45dp"
-                        android:layout_height="45dp"
-                        android:src="@drawable/profile"/>
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_weight="1"
-                        android:text="username"
-                        android:textColor="#FFFFFF"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <ImageButton
-                        android:layout_width="45dp"
-                        android:layout_height="45dp"
-                        android:background="@android:color/transparent"
-                        android:src="@drawable/ic_notifications"/>
-
-                    <ImageButton
-                        android:layout_width="45dp"
-                        android:layout_height="45dp"
-                        android:background="@android:color/transparent"
-                        android:src="@drawable/ic_menu"/>
-                </LinearLayout>
+                <ImageView
+                    android:id="@+id/ivLogo"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:src="@drawable/yatra_logo__1_" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="30dp"
-                    android:text="Where do\nyou want to go?"
+                    android:layout_toEndOf="@id/ivLogo"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/app_name"
+                    android:textColor="@color/primary_yellow"
                     android:textStyle="bold"
-                    android:textColor="#FFFFFF"
-                    android:textSize="30sp"/>
+                    android:textSize="22sp"/>
 
-                <!-- Search -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:orientation="horizontal">
 
-                <androidx.cardview.widget.CardView
+                    <!-- Language Switcher Button -->
+                    <ImageView
+                        android:id="@+id/ivLanguage"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:padding="9dp"
+                        android:background="@drawable/bg_rounded_12"
+                        android:backgroundTint="@color/card_surface"
+                        android:src="@drawable/ic_language"
+                        app:tint="@color/text_primary"
+                        android:contentDescription="@string/select_language" />
+
+                    <!-- Dark/Light Theme Toggle Button -->
+                    <ImageView
+                        android:id="@+id/ivThemeToggle"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="9dp"
+                        android:background="@drawable/bg_rounded_12"
+                        android:backgroundTint="@color/card_surface"
+                        android:src="@drawable/ic_theme_mode"
+                        app:tint="@color/text_primary"
+                        android:contentDescription="@string/theme" />
+
+                    <!-- Profile Button -->
+                    <ImageView
+                        android:id="@+id/ivProfile"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="8dp"
+                        android:background="@drawable/bg_rounded_12"
+                        android:backgroundTint="@color/card_surface"
+                        android:src="@drawable/user"
+                        app:tint="@color/text_primary"
+                        android:contentDescription="Profile" />
+
+                    <!-- Settings Button -->
+                    <ImageView
+                        android:id="@+id/ivSettings"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="8dp"
+                        android:background="@drawable/bg_rounded_12"
+                        android:backgroundTint="@color/card_surface"
+                        android:src="@drawable/setting"
+                        app:tint="@color/text_primary"
+                        android:contentDescription="Settings" />
+                </LinearLayout>
+            </RelativeLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:text="@string/where_do_you_want_to_go"
+                android:textColor="@color/text_primary"
+                android:textSize="34sp"
+                android:textStyle="bold"
+                android:lineSpacingExtra="4dp"/>
+
+            <!-- Search Bar -->
+            <androidx.cardview.widget.CardView
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="28dp"
+                app:cardCornerRadius="32dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/search_bg">
+
+                <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="55dp"
-                    android:layout_marginTop="25dp"
-                    app:cardCornerRadius="15dp">
+                    android:layout_height="match_parent">
 
                     <EditText
-                        android:id="@+id/etSearch"
+                        android:id="@+id/etDashboardSearch"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:hint="Search your destination"
+                        android:layout_toStartOf="@+id/llSearchActions"
                         android:background="@android:color/transparent"
-                        android:drawableEnd="@android:drawable/ic_menu_search"
-                        android:padding="15dp"/>
+                        android:hint="eg. Ooty, Kerala, Ladakh"
+                        android:paddingStart="24dp"
+                        android:textSize="16sp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint"
+                        android:imeOptions="actionSearch"
+                        android:inputType="textCapWords"
+                        android:singleLine="true" />
 
-                </androidx.cardview.widget.CardView>
+                    <LinearLayout
+                        android:id="@+id/llSearchActions"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_alignParentEnd="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingEnd="12dp">
 
-                <!-- Categories -->
+                        <ImageView
+                            android:id="@+id/ivClearSearch"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:padding="6dp"
+                            android:visibility="gone"
+                            android:src="@drawable/ic_delete"
+                            android:contentDescription="Clear search"
+                            app:tint="@color/text_hint" />
+
+                        <ImageView
+                            android:id="@+id/ivSearchIcon"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="8dp"
+                            android:src="@android:drawable/ic_menu_search"
+                            android:contentDescription="Search"
+                            app:tint="@color/primary_yellow" />
+                    </LinearLayout>
+                </RelativeLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- Search Suggestions Dropdown List -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cvSearchSuggestions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="6dp"
+                app:cardBackgroundColor="@color/card_surface">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="25dp"
-                    android:gravity="center"
-                    android:weightSum="5">
+                    android:orientation="vertical"
+                    android:paddingVertical="4dp">
 
-                    <LinearLayout
-                        android:layout_width="0dp"
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvSearchSuggestions"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:gravity="center">
+                        android:nestedScrollingEnabled="false"
+                        android:overScrollMode="never" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
 
-                        <ImageButton
-                            android:layout_width="55dp"
-                            android:layout_height="55dp"
-                            android:background="@drawable/circle_button"
-                            android:src="@drawable/ic_hotel"/>
+            <!-- Quick Categories -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:orientation="horizontal"
+                android:weightSum="5">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Hotel"
-                            android:textSize="12sp"/>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:gravity="center">
-
-                        <ImageButton
-                            android:layout_width="55dp"
-                            android:layout_height="55dp"
-                            android:background="@drawable/circle_button"
-                            android:src="@drawable/ic_location"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Travel"
-                            android:textSize="12sp"/>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:gravity="center">
-
-                        <ImageButton
-                            android:layout_width="55dp"
-                            android:layout_height="55dp"
-                            android:background="@drawable/circle_button"
-                            android:src="@drawable/ic_plane"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Plane"
-                            android:textSize="12sp"/>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:gravity="center">
-
-                        <ImageButton
-                            android:layout_width="55dp"
-                            android:layout_height="55dp"
-                            android:background="@drawable/circle_button"
-                            android:src="@drawable/ic_bus"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Bus"
-                            android:textSize="12sp"/>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:gravity="center">
-
-                        <ImageButton
-                            android:layout_width="55dp"
-                            android:layout_height="55dp"
-                            android:background="@drawable/circle_button"
-                            android:src="@drawable/ic_train"/>
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Train"
-                            android:textSize="12sp"/>
-                    </LinearLayout>
-
-
+                <LinearLayout
+                    android:id="@+id/catHistory"
+                    style="@style/CategoryItemStyle">
+                    <ImageView style="@style/CategoryIconStyle" android:src="@drawable/placeholder" />
+                    <TextView style="@style/CategoryTextStyle" android:text="@string/cat_history" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:id="@+id/catExplore"
+                    style="@style/CategoryItemStyle">
+                    <ImageView style="@style/CategoryIconStyle" android:src="@drawable/compass" />
+                    <TextView style="@style/CategoryTextStyle" android:text="@string/cat_explore" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/catJournal"
+                    style="@style/CategoryItemStyle">
+                    <ImageView style="@style/CategoryIconStyle" android:src="@drawable/journal" />
+                    <TextView style="@style/CategoryTextStyle" android:text="@string/cat_journal" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/catBudget"
+                    style="@style/CategoryItemStyle">
+                    <ImageView style="@style/CategoryIconStyle" android:src="@drawable/piggy_bank_budget" />
+                    <TextView style="@style/CategoryTextStyle" android:text="@string/cat_budget" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/catGallery"
+                    style="@style/CategoryItemStyle">
+                    <ImageView style="@style/CategoryIconStyle" android:src="@drawable/layout_fluid" />
+                    <TextView style="@style/CategoryTextStyle" android:text="@string/gallery" />
+                </LinearLayout>
             </LinearLayout>
 
-        <!-- Popular Travel -->
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginTop="20dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
+            <!-- Popular Destination -->
+            <RelativeLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Popular Travel"
-                android:textColor="#222222"
-                android:textStyle="bold"
-                android:textSize="22sp"/>
+                android:layout_marginTop="36dp">
 
-            <TextView
-                android:id="@+id/txtExplore"
-                android:layout_width="wrap_content"
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/popular_destinations"
+                    android:textStyle="bold"
+                    android:textSize="18sp"
+                    android:textColor="@color/text_primary"/>
+
+                <TextView
+                    android:id="@+id/tvViewMorePopular"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:text="@string/view_more"
+                    android:background="@drawable/bg_rounded_12"
+                    android:backgroundTint="@color/card_surface"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
+                    android:textSize="12sp"
+                    android:textColor="@color/text_secondary"
+                    android:clickable="true"
+                    android:focusable="true"/>
+            </RelativeLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvTravel"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Explore"
-                android:textColor="#4CB8B4"
-                android:textStyle="bold"/>
+                android:layout_marginTop="16dp"
+                android:clipToPadding="false"
+                android:orientation="horizontal"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:listitem="@layout/item_travel" />
+
+            <!-- Events -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/upcoming_events"
+                    android:textStyle="bold"
+                    android:textSize="18sp"
+                    android:textColor="@color/text_primary"/>
+
+                <TextView
+                    android:id="@+id/tvViewMoreEvents"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:text="@string/view_more"
+                    android:background="@drawable/bg_rounded_12"
+                    android:backgroundTint="@color/card_surface"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="4dp"
+                    android:textSize="12sp"
+                    android:textColor="@color/text_secondary"
+                    android:clickable="true"
+                    android:focusable="true"/>
+            </RelativeLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvEvents"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:clipToPadding="false"
+                android:orientation="horizontal"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:listitem="@layout/item_travel" />
+
+            <!-- Extra bottom breathing space -->
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="24dp" />
 
         </LinearLayout>
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvTravel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:nestedScrollingEnabled="false"/>
-
-        </LinearLayout>
-
     </ScrollView>
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/bottomCard"
-        android:layout_width="0dp"
-        android:layout_height="70dp"
-        android:layout_margin="20dp"
-        app:cardCornerRadius="35dp"
-        app:cardElevation="10dp"
-        app:cardBackgroundColor="#63D1CC"
+
+    <!-- Bottom Navigation Pill -->
+    <include
+        android:id="@+id/bottomNavCard"
+        layout="@layout/layout_bottom_nav_pill"
+        android:layout_width="wrap_content"
+        android:layout_height="60dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginBottom="28dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintStart_toStartOf="parent" />
 
-        <com.google.android.material.bottomnavigation.BottomNavigationView
-            android:id="@+id/bottomNavigation"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@android:color/transparent"
-            app:itemIconTint="@color/nav_selector"
-            app:itemTextColor="@color/nav_selector"
-            app:labelVisibilityMode="labeled"
-            app:menu="@menu/bottom_menu"/>
+    <!-- Spot AI Mode Switch Animated Indicator Pill -->
+    <LinearLayout
+        android:id="@+id/llSpotModePill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_rounded_16"
+        android:backgroundTint="#0F2F24"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="7dp"
+        android:elevation="20dp"
+        android:visibility="gone"
+        android:layout_marginBottom="8dp"
+        app:layout_constraintBottom_toTopOf="@+id/cvSpotAi"
+        app:layout_constraintEnd_toEndOf="@+id/cvSpotAi">
 
-    </com.google.android.material.card.MaterialCardView>
+        <View
+            android:id="@+id/viewSpotStatusDot"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@drawable/bg_back_button_circle"
+            android:backgroundTint="#10B981" />
+
+        <TextView
+            android:id="@+id/tvSpotStatusText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="Spot Online"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Spot AI — animated plasma orb -->
+    <com.echo.yatra.SpotAiOrbView
+        android:id="@+id/cvSpotAi"
+        android:layout_width="84dp"
+        android:layout_height="84dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="24dp"
+        android:elevation="16dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

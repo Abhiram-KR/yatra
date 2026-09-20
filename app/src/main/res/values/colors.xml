@@ -2,4 +2,22 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="primary_yellow">#EBB207</color>
+    
+    <!-- Semantic Theme Colors (Light Mode) -->
+    <color name="bg_light">#F6F8FA</color>
+    <color name="bg_dashboard">#F6F8FA</color>
+    <color name="bg_card">#FFFFFF</color>
+    <color name="card_bg">#E0E0E0</color>
+    <color name="card_surface">#E0E0E0</color>
+    <color name="search_bg">#E0E0E0</color>
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#666666</color>
+    <color name="text_dark">#333333</color>
+    <color name="text_hint">#888888</color>
+    <color name="divider_color">#15000000</color>
+    
+    <color name="accent_blue">#1A5E9E</color>
+    <color name="selected_blue">#3B6BB8</color>
+    <color name="calendar_range_blue">#D1E4FF</color>
 </resources>

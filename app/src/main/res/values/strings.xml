@@ -20,6 +20,15 @@
     <string name="login_successful">Login Successful</string>
     <string name="authentication_failed">Authentication failed</string>
     <string name="enter_email_password">Please enter email and password</string>
+    <string name="password_reset_sent">Password reset email sent</string>
+    <string name="password_reset_failed">Failed to send reset email</string>
+    <string name="send_reset_link">Send Reset Link</string>
+    <string name="enter_otp_hint">Enter OTP (Optional)</string>
+    <string name="reset_password_title">Reset Password</string>
+    <string name="new_credentials">New Credentials</string>
+    <string name="new_username_hint">New Username</string>
+    <string name="new_password_hint">New Password</string>
+    <string name="already_have_account">Already have an account? Login</string>
     <string name="remember_me">Remember Me</string>
     <string name="spot_ai">Spot AI</string>
     <string name="back_desc">Back</string>
@@ -32,4 +41,245 @@
     <string name="travel_companion">Your Travel Companion</string>
     <string name="ask_spot_hint">Ask Spot anything...</string>
     <string name="spot_thinking">Spot is thinking...</string>
+    <string name="weather_temp_mock">28°C</string>
+    <string name="weather_condition_mock">Sunny</string>
+    <string name="weather_icon_desc">Weather Icon</string>
+    <string name="google_maps_key">AIzaSyDK3ZK9n0scgmrxof4vjRH18QfnTBU5iO8</string>
+
+    <!-- Dashboard & Navigation -->
+    <string name="where_do_you_want_to_go">Where do\nYou want to go ?</string>
+    <string name="search_destination_hint">Search destination...</string>
+    <string name="categories">Categories</string>
+    <string name="cat_history">History</string>
+    <string name="cat_explore">Explore</string>
+    <string name="cat_journal">Journal</string>
+    <string name="cat_budget">Budget</string>
+    <string name="cat_gallery">Earth View</string>
+    <string name="popular_destinations">Popular Destinations</string>
+    <string name="upcoming_events">Upcoming Events</string>
+    <string name="view_more">View More</string>
+    <string name="spot_ai_subtitle">Your AI travel assistant</string>
+
+    <!-- Earth View & Maps -->
+    <string name="earth_explorer">Earth Explorer</string>
+    <string name="satellite_3d_view">Satellite &amp; 3D View</string>
+    <string name="satellite_map">Satellite Map</string>
+    <string name="hybrid_map">Hybrid (Earth + Labels)</string>
+    <string name="standard_map">Standard Map</string>
+    <string name="terrain_map">Terrain Map</string>
+
+    <!-- Chat History -->
+    <string name="saved_chats">Saved Chats</string>
+    <string name="no_saved_chats">No saved chats yet</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="chat_saved">Chat saved</string>
+    <string name="chat_unsaved">Chat unsaved</string>
+    <string name="removed_from_history">Removed from History</string>
+
+    <!-- Language & Theme -->
+    <string name="select_language">Select Language</string>
+    <string name="choose_language_title">Choose App Language</string>
+    <string name="dark_mode">Dark Mode</string>
+    <string name="light_mode">Light Mode</string>
+    <string name="system_default">System Default</string>
+    <string name="theme">Theme</string>
+
+    <!-- Trip Planning -->
+    <string name="planning_your_journey">PLANNING YOUR JOURNEY</string>
+    <string name="adventure_awaits">Adventure Awaits!</string>
+    <string name="ready_for_great_day">Ready for a great day?</string>
+    <string name="tab_overview">Overview</string>
+    <string name="tab_itinerary">Itinerary</string>
+    <string name="tab_explore">Explore</string>
+    <string name="tab_budget">Budget</string>
+    <string name="tab_notes">Notes</string>
+    <string name="done">Done</string>
+    <string name="search_places_hint">Search places to visit...</string>
+    <string name="spot_ai_insights">Spot AI Insights</string>
+    <string name="powered_by_ai">Powered by AI</string>
+    <string name="discover_best_destination">Discover the best of your destination</string>
+    <string name="quick_checklist">Quick Checklist</string>
+    <string name="check">Check</string>
+    <string name="add_quick_note_hint">Add a quick note or item...</string>
+    <string name="journey_insights">Journey Insights</string>
+    <string name="distance">Distance</string>
+    <string name="locating">Locating...</string>
+    <string name="traffic">Traffic</string>
+    <string name="smooth_flow">Smooth Flow</string>
+    <string name="satellite_earth_view">Satellite Earth View</string>
+    <string name="travel_vlogs_shorts">Travel Vlogs &amp; Shorts</string>
+    <string name="watch_shorts">Watch Shorts</string>
+    <string name="quick_destination_vibes">Quick destination vibes</string>
+    <string name="total_estimated_budget">TOTAL ESTIMATED BUDGET</string>
+    <string name="budget_per_day_approx">≈ ₹2,500 / day</string>
+    <string name="adjust_budget">Adjust Budget</string>
+    <string name="by_amount">by ₹1,000</string>
+    <string name="expense_breakdown">Expense Breakdown</string>
+    <string name="accommodation">Accommodation</string>
+    <string name="hotels_stays">Hotels &amp; Stays</string>
+    <string name="food_dining">Food &amp; Dining</string>
+    <string name="meals_snacks">Meals &amp; Snacks</string>
+    <string name="transport">Transport</string>
+    <string name="flights_cabs">Flights &amp; Cabs</string>
+    <string name="sightseeing">Sightseeing</string>
+    <string name="tickets_tours">Tickets &amp; Tours</string>
+    <string name="trip_journal">Trip Journal</string>
+    <string name="note_title_hint">Title: e.g. Packing List</string>
+    <string name="essentials_checklist">Essentials Checklist</string>
+    <string name="tickets_bookings">Tickets &amp; Bookings</string>
+    <string name="id_cards_license">ID Cards &amp; License</string>
+    <string name="first_aid_medicines">First Aid &amp; Medicines</string>
+    <string name="power_bank_cables">Power Bank &amp; Cables</string>
+    <string name="camera_accessories">Camera &amp; Accessories</string>
+    <string name="add_more_items_hint">+ Add more items...</string>
+    <string name="memories_thoughts">Memories &amp; Thoughts</string>
+    <string name="record_thoughts_hint">Record your thoughts or special moments here...</string>
+    <string name="save_to_history">Save to History</string>
+    <string name="day_x">Day %1$d</string>
+    <string name="adventure_roadmap">Adventure Roadmap</string>
+    <string name="add_spot_hint">Add a spot to visit...</string>
+    <string name="get_ai_suggestions">Get AI Suggestions</string>
+
+    <!-- Authentication Additional -->
+    <string name="welcome_back">Welcome back</string>
+    <string name="signin_to_continue">Sign in to continue your journey</string>
+    <string name="start_adventure_today">Start your adventure today</string>
+    <string name="email_address_label">EMAIL ADDRESS</string>
+    <string name="password_label">PASSWORD</string>
+    <string name="sign_in">Sign In</string>
+    <string name="continue_with_google">Continue with Google</string>
+    <string name="dont_have_account">Don\'t have an account? </string>
+    <string name="already_have_account_prompt">Already have an account? </string>
+    <string name="send_reset_link_subtitle">We\'ll send a reset link to your email</string>
+    <string name="remembered_it">Remembered it? </string>
+
+    <!-- Travel History -->
+    <string name="travel_history_title">Travel History</string>
+    <string name="travel_history_subtitle">Your pinned places &amp; saved trips</string>
+    <string name="tab_all">All</string>
+    <string name="tab_pinned">📌 Pinned</string>
+    <string name="tab_trip_plans">🗺️ Trip Plans</string>
+    <string name="no_travel_history_yet">No Travel History Yet</string>
+    <string name="empty_history_desc">Pin favourite locations on the Dashboard or save a completed trip plan to view them here!</string>
+    <string name="favourites_title">Favourites</string>
+    <string name="favourites_subtitle">Tap any card to view details or plan your journey</string>
+    <string name="empty_pinned_desc">Tap the 📌 pin button on any destination card in the Dashboard to pin it here!</string>
+    <string name="itineraries_title">Itineraries</string>
+    <string name="itineraries_subtitle">Saved itineraries, notes &amp; packing checklists</string>
+    <string name="no_saved_trip_plans">🧳 No Saved Trip Plans Yet</string>
+    <string name="empty_itinerary_desc">Create a trip itinerary and tap \'Done\' to store it in your travel history!</string>
+
+    <!-- Category Selection -->
+    <string name="your_interests">Your Interests</string>
+    <string name="choose_what_you_love">Choose what you love</string>
+    <string name="trip_categories">Trip Categories</string>
+    <string name="select_all_that_apply">Select all that apply</string>
+    <string name="cat_adventure_label">Adventure</string>
+    <string name="cat_culture_label">Culture</string>
+    <string name="cat_food_label">Food</string>
+    <string name="cat_sightseeing_label">Sightseeing</string>
+    <string name="cat_entertainment_label">Entertainment</string>
+    <string name="cat_relax_label">Relax</string>
+    <string name="cat_learning_label">Learning</string>
+    <string name="cat_family_label">Family</string>
+    <string name="cat_events_label">Events</string>
+    <string name="cat_park_label">Park</string>
+    <string name="select_all">Select All</string>
+    <string name="continue_btn">Continue</string>
+
+    <!-- Date Selection -->
+    <string name="select_dates_title">Select Dates</string>
+    <string name="select_dates_subtitle">Pick your travel start &amp; end date</string>
+    <string name="date_from">FROM</string>
+    <string name="date_to">TO</string>
+    <string name="date_duration">DURATION</string>
+    <string name="skip_for_now">Skip for now</string>
+    <string name="next">Next</string>
+
+    <!-- Destination List & Details -->
+    <string name="lets_start_journey">Let’s Start\nthe Journey !</string>
+    <string name="about_destination">About Destination</string>
+    <string name="weather">Weather</string>
+    <string name="gallery">Gallery</string>
+    <string name="media_and_vlogs">Media &amp; Vlogs</string>
+    <string name="youtube_short">YouTube Short</string>
+    <string name="youtube_trip_guide">YouTube Trip Guide</string>
+    <string name="budget_estimation">Budget estimation</string>
+    <string name="calculating">Calculating...</string>
+    <string name="loading_description">Loading Wikipedia description...</string>
+    <string name="places_to_visit">Places to visit</string>
+    <string name="travel_information">Travel information</string>
+    <string name="hotels_and_stays">Hotels and Stays</string>
+    <string name="restaurants">Restaurants</string>
+    <string name="plan_trip">Plan Trip</string>
+
+    <!-- Budget List & Editor -->
+    <string name="my_budgets">My Budgets</string>
+    <string name="no_budgets_planned">No budgets planned</string>
+    <string name="tap_plus_create_budget">Tap + to create a new budget</string>
+    <string name="budget_planner">Budget Planner</string>
+    <string name="destination_label">Destination</string>
+    <string name="destination_hint">e.g. Goa, Ladakh...</string>
+    <string name="total_budget_label">Total Budget (Rs.)</string>
+    <string name="budget_splitting">Budget Splitting</string>
+    <string name="auto_split">Auto</string>
+    <string name="custom_split">Custom</string>
+    <string name="budget_split_desc">Automatically estimates category costs based on location and standard travel averages.</string>
+    <string name="remaining_budget">Remaining: Rs. %1$s</string>
+    <string name="save_budget">Save Budget</string>
+
+    <!-- Journal List & Editor -->
+    <string name="my_journal">My Journal</string>
+    <string name="no_journal_entries">No journal entries yet</string>
+    <string name="tap_plus_first_memory">Tap + to write your first memory</string>
+    <string name="add_cover_photo">📷  Add Cover Photo</string>
+    <string name="save">Save</string>
+    <string name="journey_title_hint">Journey Title...</string>
+    <string name="today_prefix">📅 Today</string>
+    <string name="destination_journal_hint">📍 Destination...</string>
+
+    <!-- Gallery -->
+    <string name="trip_gallery">Trip Gallery</string>
+    <string name="trip_gallery_subtitle">Your local trip memory album</string>
+    <string name="no_trip_photos_yet">No Trip Photos Yet</string>
+    <string name="empty_gallery_desc">Tap the + button above to select photos from your phone and build your trip album!</string>
+    <string name="no_photos_yet">No photos captured yet</string>
+    <string name="empty_gallery_subtitle">Tap the + button above to add travel photos to your personal trip gallery!</string>
+
+    <!-- Travel History Detail -->
+    <string name="trip_details">Trip Details</string>
+    <string name="checklist_title">Checklist</string>
+    <string name="revisit_prompt">Want to visit again? Ask SPOT AI for the best time to revisit or find similar places based on your notes.</string>
+    <string name="ask_spot_ai">✨ Ask SPOT AI</string>
+
+    <!-- Spot Chat History -->
+    <string name="conversation_history_subtitle">Your conversation history</string>
+    <string name="no_saved_chats_desc">Save a conversation from SPOT Chat to see it here</string>
+
+    <!-- User Profile Dialog -->
+    <string name="your_profile">Your Profile</string>
+    <string name="tap_name_to_edit">Tap the name field to edit</string>
+    <string name="username_label">USERNAME</string>
+    <string name="enter_your_name">Enter your name</string>
+    <string name="email_label">EMAIL</string>
+    <string name="save_changes">Save Changes</string>
+    <string name="log_out">Log Out</string>
+
+    <!-- Itinerary Layout -->
+    <string name="no_dates_selected">No Dates Selected</string>
+    <string name="select_dates_itinerary_prompt">Please select the dates to view and generate your personalized itinerary.</string>
+    <string name="select_dates_btn">Select Dates</string>
+
+    <!-- Splash Screen -->
+    <string name="tagline">Your journey, planned perfectly</string>
+
+    <!-- Wiki Description Translation -->
+    <string name="translate">Translate</string>
+    <string name="translating">Translating...</string>
+    <string name="show_original">Show Original</string>
+    <string name="original_english">English (Original)</string>
+    <string name="choose_translation_language">Translate Wiki Description</string>
+    <string name="translation_error">Unable to translate. Please check network connection.</string>
+    <string name="default_web_client_id">163476421408-a137ica2vmc71nrigqen7b4h68cpj6df.apps.googleusercontent.com</string>
 </resources>

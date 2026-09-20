@@ -9,7 +9,8 @@ import java.util.concurrent.TimeUnit
 object RetrofitClient {
 
     // 10.0.2.2 is the special alias for the host's localhost in the Android Emulator
-    private const val BASE_URL = "spot-ai-production.up.railway.app"
+    private const val BASE_URL = "https://spot-ai-fzt9.onrender.com/"
+    //private const val BASE_URL = "https://spot-ai-production.up.railway.app/"
     //private const val BASE_URL = "http://182.82.66.60:8000/"//
 
     private val logging = HttpLoggingInterceptor().apply {
@@ -32,4 +33,5 @@ object RetrofitClient {
             .build()
             .create(SpotApi::class.java)
     }
+
 }
