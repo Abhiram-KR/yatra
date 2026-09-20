@@ -1,0 +1,532 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_dashboard">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Top bar -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:paddingHorizontal="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerVertical="true"
+                android:text="@string/budget_planner"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/ivBack"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_centerVertical="true"
+                android:layout_alignParentEnd="true"
+                android:background="@drawable/bg_back_button_circle"
+                android:padding="10dp"
+                android:src="@drawable/ic_arrow_back_yellow"
+                android:contentDescription="@string/back_desc" />
+        </RelativeLayout>
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="40dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/destination_label"
+                    android:textColor="@color/text_hint"
+                    android:textSize="14sp" />
+
+                <EditText
+                    android:id="@+id/etDestination"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_search_bar"
+                    android:hint="@string/destination_hint"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="12dp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:singleLine="true" />
+
+                <!-- Piggy Bank & Savings Goal Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_glass_card"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="🐷 Trip Piggy Bank"
+                            android:textColor="@color/primary_yellow"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Current Balance"
+                            android:textColor="@color/text_hint"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <EditText
+                        android:id="@+id/etTotalBudget"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_search_bar"
+                        android:hint="₹ 0.0"
+                        android:inputType="numberDecimal"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+
+                    <!-- Piggy Bank Quick Add / Minus Toolbar -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Quick Piggy Bank Adjust (+ / -)"
+                        android:textColor="@color/text_hint"
+                        android:textSize="12sp" />
+
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:scrollbars="none">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/btnPlus500"
+                                style="@style/AddBlockTextBtn"
+                                android:text="+ ₹500"
+                                android:textColor="#34D399"
+                                android:layout_marginEnd="8dp" />
+
+                            <TextView
+                                android:id="@+id/btnPlus1000"
+                                style="@style/AddBlockTextBtn"
+                                android:text="+ ₹1,000"
+                                android:textColor="#34D399"
+                                android:layout_marginEnd="8dp" />
+
+                            <TextView
+                                android:id="@+id/btnPlus5000"
+                                style="@style/AddBlockTextBtn"
+                                android:text="+ ₹5,000"
+                                android:textColor="#34D399"
+                                android:layout_marginEnd="8dp" />
+
+                            <TextView
+                                android:id="@+id/btnMinus500"
+                                style="@style/AddBlockTextBtn"
+                                android:text="- ₹500"
+                                android:textColor="#F87171"
+                                android:layout_marginEnd="8dp" />
+
+                            <TextView
+                                android:id="@+id/btnMinus1000"
+                                style="@style/AddBlockTextBtn"
+                                android:text="- ₹1,000"
+                                android:textColor="#F87171" />
+                        </LinearLayout>
+                    </HorizontalScrollView>
+
+                    <!-- Target Budget Goal (Optional) -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="#22FFFFFF"
+                        android:layout_marginVertical="14dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="🎯 Target Budget Goal (Optional)"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvTargetPct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0%"
+                            android:textColor="@color/primary_yellow"
+                            android:textStyle="bold"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <EditText
+                        android:id="@+id/etTargetBudget"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_search_bar"
+                        android:hint="e.g. 50000 (Target to reach)"
+                        android:inputType="numberDecimal"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="10dp"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp" />
+
+                    <ProgressBar
+                        android:id="@+id/pbTargetProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="8dp"
+                        android:layout_marginTop="10dp"
+                        android:progressTint="@color/primary_yellow"
+                        android:progressBackgroundTint="#33FFFFFF"
+                        android:progress="0"
+                        android:max="100" />
+
+                    <TextView
+                        android:id="@+id/tvTargetStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Set a target budget to track your piggy bank progress!"
+                        android:textColor="@color/text_hint"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- Trip Days and Daily Estimate -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Trip Duration (Days)"
+                            android:textColor="@color/text_hint"
+                            android:textSize="13sp" />
+
+                        <EditText
+                            android:id="@+id/etTripDays"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_search_bar"
+                            android:hint="e.g. 5"
+                            android:inputType="number"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="10dp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
+                            android:singleLine="true" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.2"
+                        android:layout_marginStart="12dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Estimated Daily Pace"
+                            android:textColor="@color/text_hint"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvDailyPace"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/bg_rounded_16"
+                            android:backgroundTint="@color/card_surface"
+                            android:text="₹ 0 / day"
+                            android:textColor="@color/primary_yellow"
+                            android:textStyle="bold"
+                            android:textSize="14sp"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="11dp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Trip Style Selector -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:text="Trip Style (Smart Split Mode)"
+                    android:textColor="@color/text_hint"
+                    android:textSize="14sp" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/llTripStyles"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/chipRoadTrip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_rounded_16"
+                            android:backgroundTint="@color/primary_yellow"
+                            android:text="🚗 Road Trip (Place-to-Place)"
+                            android:textColor="#000000"
+                            android:textStyle="bold"
+                            android:textSize="13sp"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="8dp"
+                            android:layout_marginEnd="8dp" />
+
+                        <TextView
+                            android:id="@+id/chipBackpacker"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_rounded_16"
+                            android:backgroundTint="@color/card_surface"
+                            android:text="🎒 Careful Saver"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="8dp"
+                            android:layout_marginEnd="8dp" />
+
+                        <TextView
+                            android:id="@+id/chipLeisure"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_rounded_16"
+                            android:backgroundTint="@color/card_surface"
+                            android:text="🏖️ Relaxed Stay"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="8dp"
+                            android:layout_marginEnd="8dp" />
+
+                        <TextView
+                            android:id="@+id/chipMountain"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_rounded_16"
+                            android:backgroundTint="@color/card_surface"
+                            android:text="⛰️ Mountain Hills"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="8dp" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <!-- Genuine Savings Buffer Card -->
+                <androidx.cardview.widget.CardView
+                    android:id="@+id/cardSavingsBuffer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    app:cardCornerRadius="16dp"
+                    app:cardBackgroundColor="#1A2E26"
+                    app:cardElevation="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="💰 Genuine Savings Buffer"
+                                android:textColor="#A7F3D0"
+                                android:textStyle="bold"
+                                android:textSize="14sp" />
+
+                            <TextView
+                                android:id="@+id/tvSavingsAmountBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_rounded_12"
+                                android:backgroundTint="#059669"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="4dp"
+                                android:text="₹ 3,000 Safe"
+                                android:textColor="#FFFFFF"
+                                android:textStyle="bold"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvSavingsDescription"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="10% unspent safety reserve kept locked so you do not overspend your budget."
+                            android:textColor="#D1FAE5"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </androidx.cardview.widget.CardView>
+
+                <!-- Split Toggle -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+                    
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/budget_splitting"
+                        android:textColor="@color/text_primary"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switchAutoSplit"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/auto_split"
+                        android:checked="true"
+                        android:textColor="@color/text_secondary" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvSplitDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/budget_split_desc"
+                    android:textColor="@color/text_hint"
+                    android:textSize="12sp" />
+
+                <!-- Categories -->
+                <LinearLayout
+                    android:id="@+id/layoutCategories"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_glass_card"
+                    android:padding="16dp">
+
+                    <!-- Hotel -->
+                    <include layout="@layout/item_budget_category_input" android:id="@+id/catHotel" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#22000000" android:layout_marginVertical="8dp"/>
+                    
+                    <!-- Food -->
+                    <include layout="@layout/item_budget_category_input" android:id="@+id/catFood" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#22000000" android:layout_marginVertical="8dp"/>
+
+                    <!-- Transport -->
+                    <include layout="@layout/item_budget_category_input" android:id="@+id/catTransport" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#22000000" android:layout_marginVertical="8dp"/>
+
+                    <!-- Activities -->
+                    <include layout="@layout/item_budget_category_input" android:id="@+id/catActivities" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#22000000" android:layout_marginVertical="8dp"/>
+
+                    <!-- Misc -->
+                    <include layout="@layout/item_budget_category_input" android:id="@+id/catMisc" />
+
+                </LinearLayout>
+
+                <!-- Remaining Amount warning -->
+                <TextView
+                    android:id="@+id/tvRemaining"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Remaining: Rs. 0"
+                    android:textColor="@color/primary_yellow"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:gravity="end" />
+
+                <Button
+                    android:id="@+id/btnSaveBudget"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="24dp"
+                    android:text="@string/save_budget"
+                    android:textColor="#000000"
+                    android:textStyle="bold"
+                    android:textSize="16sp"
+                    android:backgroundTint="@color/primary_yellow"
+                    app:cornerRadius="16dp" />
+
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

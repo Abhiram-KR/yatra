@@ -1,0 +1,27 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Allow logged-in users to access and manage their own SPOT AI chats
+    match /spot_ai_chats/{chatId} {
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read, update, delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    // Rules for trips
+    match /trips/{tripId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Rules for travel history
+    match /travel_history/{historyId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Default rule for other authenticated requests
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

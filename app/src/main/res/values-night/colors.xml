@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="primary_yellow">#FFC833</color>
+    
+    <!-- Semantic Theme Colors (Dark Mode) -->
+    <color name="bg_light">#0F2220</color>
+    <color name="bg_dashboard">#0D1D1B</color>
+    <color name="bg_card">#162B28</color>
+    <color name="card_bg">#1E3834</color>
+    <color name="card_surface">#1E3834</color>
+    <color name="search_bg">#1A3330</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#A5C4C0</color>
+    <color name="text_dark">#E8F0EF</color>
+    <color name="text_hint">#7A9C98</color>
+    <color name="divider_color">#25FFFFFF</color>
+    
+    <color name="accent_blue">#63D1CC</color>
+    <color name="selected_blue">#4C84DB</color>
+    <color name="calendar_range_blue">#1A3B5C</color>
+</resources>

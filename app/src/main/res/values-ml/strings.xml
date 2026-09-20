@@ -1,0 +1,284 @@
+<resources>
+    <string name="app_name">യാത്ര</string>
+    <string name="login_button_desc">ലോഗിൻ ബട്ടൺ</string>
+    <string name="back">തിരികെ</string>
+    <string name="submit">സമർപ്പിക്കുക</string>
+    <string name="username_hint">ഉപയോക്തൃനാമം</string>
+    <string name="email_hint">ഇമെയിൽ</string>
+    <string name="password_hint">പാസ്‌വേഡ്</string>
+    <string name="create_account_title">അക്കൗണ്ട് ഉണ്ടാക്കുക</string>
+    <string name="signup_google">Google വഴി സൈൻ അപ്പ് ചെയ്യുക</string>
+    <string name="or_separator">അല്ലെങ്കിൽ</string>
+    <string name="login_title">ലോഗിൻ</string>
+    <string name="forgot_password">പാസ്‌വേഡ് മറന്നോ?</string>
+    <string name="login_with_google">Google വഴി ലോഗിൻ ചെയ്യുക</string>
+    <string name="sign_up">സൈൻ അപ്പ്</string>
+    <string name="error_enter_email">ഇമെയിൽ നൽകുക</string>
+    <string name="error_enter_password">പാസ്‌വേഡ് നൽകുക</string>
+    <string name="registration_successful">രജിസ്ട്രേഷൻ വിജയകരം</string>
+    <string name="registration_failed">രജിസ്ട്രേഷൻ പരാജയപ്പെട്ടു</string>
+    <string name="login_successful">ലോഗിൻ വിജയകരം</string>
+    <string name="authentication_failed">ലോഗിൻ പരാജയപ്പെട്ടു</string>
+    <string name="enter_email_password">ഇമെയിലും പാസ്‌വേഡും നൽകുക</string>
+    <string name="password_reset_sent">പാസ്‌വേഡ് റീസെറ്റ് ഇമെയിൽ അയച്ചു</string>
+    <string name="password_reset_failed">ഇമെയിൽ അയക്കാൻ കഴിഞ്ഞില്ല</string>
+    <string name="send_reset_link">റീസെറ്റ് ലിങ്ക് അയക്കുക</string>
+    <string name="enter_otp_hint">OTP നൽകുക (ഓപ്ഷണൽ)</string>
+    <string name="reset_password_title">പാസ്‌വേഡ് മാറ്റുക</string>
+    <string name="new_credentials">പുതിയ വിവരങ്ങൾ</string>
+    <string name="new_username_hint">പുതിയ ഉപയോക്തൃനാമം</string>
+    <string name="new_password_hint">പുതിയ പാസ്‌വേഡ്</string>
+    <string name="already_have_account">ഇതിനകം അക്കൗണ്ട് ഉണ്ടോ? ലോഗിൻ ചെയ്യുക</string>
+    <string name="remember_me">ഓർത്തു വെക്കുക</string>
+    <string name="spot_ai">സ്പോട്ട് AI</string>
+    <string name="back_desc">തിരികെ</string>
+    <string name="nexus_ai">നെക്സസ് AI</string>
+    <string name="listening">കേൾക്കുന്നു...</string>
+    <string name="ask_me_anything">എന്തും ചോദിക്കാം...</string>
+    <string name="send_message_desc">സന്ദേശം അയക്കുക</string>
+    <string name="voice_input_desc">വോയ്‌സ് ഇൻപുട്ട്</string>
+    <string name="spot_ai_name">സ്പോട്ട് AI</string>
+    <string name="travel_companion">നിങ്ങളുടെ യാത്രാ കൂട്ടുകാരൻ</string>
+    <string name="ask_spot_hint">സ്പോട്ടിനോട് എന്തും ചോദിക്കൂ...</string>
+    <string name="spot_thinking">സ്പോട്ട് ചിന്തിക്കുന്നു...</string>
+    <string name="weather_temp_mock">28°C</string>
+    <string name="weather_condition_mock">വെയിൽ</string>
+    <string name="weather_icon_desc">കാലാവസ്ഥ ഐക്കൺ</string>
+    <string name="google_maps_key">AIzaSyDK3ZK9n0scgmrxof4vjRH18QfnTBU5iO8</string>
+
+    <!-- Dashboard & Navigation -->
+    <string name="where_do_you_want_to_go">നിങ്ങൾക്ക് എങ്ങോട്ടാണ്\nപോകേണ്ടത്?</string>
+    <string name="search_destination_hint">സ്ഥലങ്ങൾ തിരയുക...</string>
+    <string name="categories">വിഭാഗങ്ങൾ</string>
+    <string name="cat_history">ചരിത്രം</string>
+    <string name="cat_explore">കണ്ടെത്തുക</string>
+    <string name="cat_journal">ഡയറി</string>
+    <string name="cat_budget">ബജറ്റ്</string>
+    <string name="cat_gallery">എർത്ത് വ്യൂ</string>
+    <string name="popular_destinations">പ്രശസ്തമായ സ്ഥലങ്ങൾ</string>
+    <string name="upcoming_events">വരാനിരിക്കുന്ന ഇവന്റുകൾ</string>
+    <string name="view_more">കൂടുതൽ കാണുക</string>
+    <string name="spot_ai_subtitle">നിങ്ങളുടെ AI യാത്രാ സഹായി</string>
+
+    <!-- Earth View & Maps -->
+    <string name="earth_explorer">എർത്ത് എക്സ്പ്ലോറർ</string>
+    <string name="satellite_3d_view">സാറ്റലൈറ്റ് &amp; 3D കാഴ്ച</string>
+    <string name="satellite_map">സാറ്റലൈറ്റ് മാപ്പ്</string>
+    <string name="hybrid_map">ഹൈബ്രിഡ് മാപ്പ്</string>
+    <string name="standard_map">സ്റ്റാൻഡേർഡ് മാപ്പ്</string>
+    <string name="terrain_map">ടെറൈൻ മാപ്പ്</string>
+
+    <!-- Chat History -->
+    <string name="saved_chats">സേവ് ചെയ്ത ചാറ്റുകൾ</string>
+    <string name="no_saved_chats">സേവ് ചെയ്ത ചാറ്റുകളൊന്നുമില്ല</string>
+    <string name="today">ഇന്ന്</string>
+    <string name="yesterday">ഇന്നലെ</string>
+    <string name="chat_saved">ചാറ്റ് സേവ് ചെയ്തു</string>
+    <string name="chat_unsaved">ചാറ്റ് നീക്കം ചെയ്തു</string>
+    <string name="removed_from_history">ചരിത്രത്തിൽ നിന്ന് നീക്കം ചെയ്തു</string>
+
+    <!-- Language & Theme -->
+    <string name="select_language">ഭാഷ തിരഞ്ഞെടുക്കുക</string>
+    <string name="choose_language_title">ആപ്പ് ഭാഷ മാറ്റുക</string>
+    <string name="dark_mode">ഡാർക്ക് മോഡ്</string>
+    <string name="light_mode">ലൈറ്റ് മോഡ്</string>
+    <string name="system_default">സിസ്റ്റം ഡിഫോൾട്ട്</string>
+    <string name="theme">തീം</string>
+
+    <!-- Trip Planning -->
+    <string name="planning_your_journey">നിങ്ങളുടെ യാത്ര ആസൂത്രണം ചെയ്യുന്നു</string>
+    <string name="adventure_awaits">സാഹസികത കാത്തിരിക്കുന്നു!</string>
+    <string name="ready_for_great_day">ഒരു മികച്ച ദിവസത്തിനായി തയ്യാറാണോ?</string>
+    <string name="tab_overview">അവലോകനം</string>
+    <string name="tab_itinerary">യാത്രാവിവരണം</string>
+    <string name="tab_explore">പര്യവേക്ഷണം</string>
+    <string name="tab_budget">ബജറ്റ്</string>
+    <string name="tab_notes">കുറിപ്പുകൾ</string>
+    <string name="done">പൂർത്തിയായി</string>
+    <string name="search_places_hint">സന്ദർശിക്കേണ്ട സ്ഥലങ്ങൾ തിരയുക...</string>
+    <string name="spot_ai_insights">സ്പോട്ട് AI ഉൾക്കാഴ്ചകൾ</string>
+    <string name="powered_by_ai">AI പിന്തുണയോടെ</string>
+    <string name="discover_best_destination">നിങ്ങളുടെ ലക്ഷ്യസ്ഥാനത്തെ മികച്ച രീതിയിൽ കണ്ടെത്തുക</string>
+    <string name="quick_checklist">ദ്രുത ചെക്ക്‌ലിസ്റ്റ്</string>
+    <string name="check">പരിശോധിക്കുക</string>
+    <string name="add_quick_note_hint">ഒരു ദ്രുത കുറിപ്പ് ചേർക്കുക...</string>
+    <string name="journey_insights">യാത്രാ ഉൾക്കാഴ്ചകൾ</string>
+    <string name="distance">ദൂരം</string>
+    <string name="locating">കണ്ടെത്തുന്നു...</string>
+    <string name="traffic">ട്രാഫിക്</string>
+    <string name="smooth_flow">തടസ്സമില്ലാത്ത യാത്ര</string>
+    <string name="satellite_earth_view">സാറ്റലൈറ്റ് എർത്ത് വ്യൂ</string>
+    <string name="travel_vlogs_shorts">യാത്രാ വ്ലോഗുകളും ഷോർട്ട്സും</string>
+    <string name="watch_shorts">ഷോർട്ട്സ് കാണുക</string>
+    <string name="quick_destination_vibes">ലക്ഷ്യസ്ഥാനത്തിന്റെ ദൃശ്യങ്ങൾ</string>
+    <string name="total_estimated_budget">ആകെ പ്രതീക്ഷിക്കുന്ന ബജറ്റ്</string>
+    <string name="budget_per_day_approx">≈ ₹2,500 / ദിവസം</string>
+    <string name="adjust_budget">ബജറ്റ് ക്രമീകരിക്കുക</string>
+    <string name="by_amount">₹1,000 വീതം</string>
+    <string name="expense_breakdown">ചെലവ് വിവരങ്ങൾ</string>
+    <string name="accommodation">താമസം</string>
+    <string name="hotels_stays">ഹോട്ടലുകളും താമസവും</string>
+    <string name="food_dining">ഭക്ഷണവും ഡൈനിങ്ങും</string>
+    <string name="meals_snacks">ഭക്ഷണവും ലഘുഭക്ഷണവും</string>
+    <string name="transport">യാത്രാസൗകര്യം</string>
+    <string name="flights_cabs">ഫ്ലൈറ്റുകളും ക്യാബുകളും</string>
+    <string name="sightseeing">കാഴ്ചകൾ</string>
+    <string name="tickets_tours">ടിക്കറ്റുകളും ടൂറുകളും</string>
+    <string name="trip_journal">യാത്രാ ഡയറി</string>
+    <string name="note_title_hint">തലക്കെട്ട്: ഉദാ. പാക്കിംഗ് ലിസ്റ്റ്</string>
+    <string name="essentials_checklist">അത്യാവശ്യ സാധനങ്ങൾ</string>
+    <string name="tickets_bookings">ടിക്കറ്റുകളും ബുക്കിംഗും</string>
+    <string name="id_cards_license">ഐഡി കാർഡും ലൈസൻസും</string>
+    <string name="first_aid_medicines">പ്രഥമശുശ്രൂഷയും മരുന്നുകളും</string>
+    <string name="power_bank_cables">പവർ ബാങ്കും കേബിളുകളും</string>
+    <string name="camera_accessories">ക്യാമറയും ഉപകരണങ്ങളും</string>
+    <string name="add_more_items_hint">+ കൂടുതൽ ചേർക്കുക...</string>
+    <string name="memories_thoughts">ഓർമ്മകളും ചിന്തകളും</string>
+    <string name="record_thoughts_hint">നിങ്ങളുടെ അനുഭവങ്ങൾ ഇവിടെ കുറിക്കുക...</string>
+    <string name="save_to_history">ചരിത്രത്തിലേക്ക് സംരക്ഷിക്കുക</string>
+    <string name="day_x">ദിവസം %1$d</string>
+    <string name="adventure_roadmap">റോഡ്മാപ്പ്</string>
+    <string name="add_spot_hint">സന്ദർശിക്കേണ്ട സ്ഥലം ചേർക്കുക...</string>
+    <string name="get_ai_suggestions">AI നിർദ്ദേശങ്ങൾ നേടുക</string>
+
+    <!-- Authentication Additional -->
+    <string name="welcome_back">വീണ്ടും സ്വാഗതം</string>
+    <string name="signin_to_continue">തുടരാൻ സൈൻ ഇൻ ചെയ്യുക</string>
+    <string name="start_adventure_today">ഇന്നുതന്നെ നിങ്ങളുടെ യാത്ര ആരംഭിക്കുക</string>
+    <string name="email_address_label">ഇമെയിൽ വിലാസം</string>
+    <string name="password_label">പാസ്‌വേഡ്</string>
+    <string name="sign_in">സൈൻ ഇൻ</string>
+    <string name="continue_with_google">Google ഉപയോഗിച്ച് തുടരുക</string>
+    <string name="dont_have_account">അക്കൗണ്ട് ഇല്ലേ? </string>
+    <string name="already_have_account_prompt">ഇതിനകം അക്കൗണ്ട് ഉണ്ടോ? </string>
+    <string name="send_reset_link_subtitle">നിങ്ങളുടെ ഇമെയിലിലേക്ക് ഒരു റീസെറ്റ് ലിങ്ക് അയയ്ക്കും</string>
+    <string name="remembered_it">ഓർമ്മ വന്നോ? </string>
+
+    <!-- Travel History -->
+    <string name="travel_history_title">യാത്രാ ചരിത്രം</string>
+    <string name="travel_history_subtitle">നിങ്ങൾ പിൻ ചെയ്ത സ്ഥലങ്ങളും യാത്രകളും</string>
+    <string name="tab_all">എല്ലാം</string>
+    <string name="tab_pinned">📌 പിൻ ചെയ്തവ</string>
+    <string name="tab_trip_plans">🗺️ യാത്രാ പ്ലാനുകൾ</string>
+    <string name="no_travel_history_yet">യാത്രാ ചരിത്രമൊന്നും ലഭ്യമല്ല</string>
+    <string name="empty_history_desc">ഡാഷ്‌ബോർഡിൽ പ്രിയപ്പെട്ട സ്ഥലങ്ങൾ പിൻ ചെയ്യുക അല്ലെങ്കിൽ ഇവിടെ കാണാൻ യാത്ര പൂർത്തിയാക്കുക!</string>
+    <string name="favourites_title">പ്രിയപ്പെട്ടവ</string>
+    <string name="favourites_subtitle">വിവരങ്ങൾ കാണുന്നതിനും പ്ലാൻ ചെയ്യുന്നതിനും കാർഡിൽ ടാപ്പ് ചെയ്യുക</string>
+    <string name="empty_pinned_desc">ഇവിടെ ചേർക്കുന്നതിനായി ഡാഷ്‌ബോർഡിലെ 📌 പിൻ ബട്ടൺ അമർത്തുക!</string>
+    <string name="itineraries_title">യാത്രാപദ്ധതികൾ</string>
+    <string name="itineraries_subtitle">സംരക്ഷിച്ച പദ്ധതികൾ, കുറിപ്പുകൾ, പാക്കിംഗ് ലിസ്റ്റ്</string>
+    <string name="no_saved_trip_plans">🧳 സേവ് ചെയ്ത യാത്രാ പദ്ധതികളൊന്നും ഇതുവരെ ഇല്ല</string>
+    <string name="empty_itinerary_desc">ഒരു യാത്രാപദ്ധതി ഉണ്ടാക്കി ചരിത്രത്തിലേക്ക് ചേർക്കാൻ \'പൂർത്തിയായി\' ടാപ്പ് ചെയ്യുക!</string>
+
+    <!-- Category Selection -->
+    <string name="your_interests">നിങ്ങളുടെ താൽപ്പര്യങ്ങൾ</string>
+    <string name="choose_what_you_love">നിങ്ങൾക്കിഷ്ടമുള്ളത് തിരഞ്ഞെടുക്കുക</string>
+    <string name="trip_categories">യാത്രാ വിഭാഗങ്ങൾ</string>
+    <string name="select_all_that_apply">ബാധകമായവയെല്ലാം തിരഞ്ഞെടുക്കുക</string>
+    <string name="cat_adventure_label">സാഹസികത</string>
+    <string name="cat_culture_label">സംസ്കാരം</string>
+    <string name="cat_food_label">ഭക്ഷണം</string>
+    <string name="cat_sightseeing_label">കാഴ്ചകൾ</string>
+    <string name="cat_entertainment_label">വിനോദം</string>
+    <string name="cat_relax_label">വിശ്രമം</string>
+    <string name="cat_learning_label">പഠനം</string>
+    <string name="cat_family_label">കുടുംബം</string>
+    <string name="cat_events_label">പരിപാടികൾ</string>
+    <string name="cat_park_label">പാർക്ക്</string>
+    <string name="select_all">എല്ലാം തിരഞ്ഞെടുക്കുക</string>
+    <string name="continue_btn">തുടരുക</string>
+
+    <!-- Date Selection -->
+    <string name="select_dates_title">തീയതികൾ തിരഞ്ഞെടുക്കുക</string>
+    <string name="select_dates_subtitle">യാത്ര തുടങ്ങുന്നതും അവസാനിക്കുന്നതുമായ തീയതി തിരഞ്ഞെടുക്കുക</string>
+    <string name="date_from">മുതൽ</string>
+    <string name="date_to">വരെ</string>
+    <string name="date_duration">ദൈർഘ്യം</string>
+    <string name="skip_for_now">ഇപ്പോൾ ഒഴിവാക്കുക</string>
+    <string name="next">അടുത്തത്</string>
+
+    <!-- Destination List & Details -->
+    <string name="lets_start_journey">നമുക്ക് യാത്ര\nതുടങ്ങാം !</string>
+    <string name="about_destination">ലക്ഷ്യസ്ഥാനത്തെക്കുറിച്ച്</string>
+    <string name="weather">കാലാവസ്ഥ</string>
+    <string name="gallery">ഗാലറി</string>
+    <string name="media_and_vlogs">മീഡിയയും വ്ലോഗുകളും</string>
+    <string name="youtube_short">യൂട്യൂബ് ഷോർട്ട്</string>
+    <string name="youtube_trip_guide">യൂട്യൂബ് ട്രിപ്പ് ഗൈഡ്</string>
+    <string name="budget_estimation">ബജറ്റ് കണക്കാക്കൽ</string>
+    <string name="calculating">കണക്കാക്കുന്നു...</string>
+    <string name="loading_description">വിവരങ്ങൾ ലോഡ് ചെയ്യുന്നു...</string>
+    <string name="places_to_visit">സന്ദർശിക്കേണ്ട സ്ഥലങ്ങൾ</string>
+    <string name="travel_information">യാത്രാ വിവരങ്ങൾ</string>
+    <string name="hotels_and_stays">ഹോട്ടലുകളും താമസവും</string>
+    <string name="restaurants">റെസ്റ്റോറന്റുകൾ</string>
+    <string name="plan_trip">യാത്ര പ്ലാൻ ചെയ്യുക</string>
+
+    <!-- Budget List & Editor -->
+    <string name="my_budgets">എന്റെ ബജറ്റുകൾ</string>
+    <string name="no_budgets_planned">ബജറ്റുകളൊന്നും തയ്യാറാക്കിയിട്ടില്ല</string>
+    <string name="tap_plus_create_budget">പുതിയ ബജറ്റ് തയ്യാറാക്കാൻ + അമർത്തുക</string>
+    <string name="budget_planner">ബജറ്റ് പ്ലാനർ</string>
+    <string name="destination_label">ലക്ഷ്യസ്ഥാനം</string>
+    <string name="destination_hint">ഉദാ. ഗോവ, ലഡാക്ക്...</string>
+    <string name="total_budget_label">ആകെ ബജറ്റ് (രൂപ)</string>
+    <string name="budget_splitting">ബജറ്റ് വിഭജനം</string>
+    <string name="auto_split">ഓട്ടോമാറ്റിക്</string>
+    <string name="custom_split">കസ്റ്റം</string>
+    <string name="budget_split_desc">സ്ഥലത്തെയും സാധാരണ ചെലവുകളെയും അടിസ്ഥാനമാക്കി തുക കണക്കാക്കുന്നു.</string>
+    <string name="remaining_budget">ബാക്കി: ₹ %1$s</string>
+    <string name="save_budget">ബജറ്റ് സംരക്ഷിക്കുക</string>
+
+    <!-- Journal List & Editor -->
+    <string name="my_journal">എന്റെ ഡയറി</string>
+    <string name="no_journal_entries">ഡയറി കുറിപ്പുകളൊന്നും ലഭ്യമല്ല</string>
+    <string name="tap_plus_first_memory">ആദ്യത്തെ ഓർമ്മ കുറിക്കാൻ + അമർത്തുക</string>
+    <string name="add_cover_photo">📷  കവർ ഫോട്ടോ ചേർക്കുക</string>
+    <string name="save">സംരക്ഷിക്കുക</string>
+    <string name="journey_title_hint">യാത്രാ തലക്കെട്ട്...</string>
+    <string name="today_prefix">📅 ഇന്ന്</string>
+    <string name="destination_journal_hint">📍 സ്ഥലം...</string>
+
+    <!-- Gallery -->
+    <string name="trip_gallery">യാത്രാ ഗാലറി</string>
+    <string name="trip_gallery_subtitle">നിങ്ങളുടെ യാത്രാ ഓർമ്മകളുടെ ആൽബം</string>
+    <string name="no_trip_photos_yet">യാത്രാ ഫോട്ടോകളൊന്നും ഇതുവരെ ഇല്ല</string>
+    <string name="empty_gallery_desc">ഫോട്ടോകൾ തിരഞ്ഞെടുക്കാനും ആൽബം ഉണ്ടാക്കാനും മുകളിലെ + ബട്ടൺ അമർത്തുക!</string>
+    <string name="no_photos_yet">ഫോട്ടോകളൊന്നും ചേർത്തിട്ടില്ല</string>
+    <string name="empty_gallery_subtitle">നിങ്ങളുടെ വ്യക്തിഗത യാത്രാ ഗാലറിയിലേക്ക് ഫോട്ടോകൾ ചേർക്കാൻ മുകളിലെ + ബട്ടൺ അമർത്തുക!</string>
+
+    <!-- Travel History Detail -->
+    <string name="trip_details">യാത്രാ വിവരങ്ങൾ</string>
+    <string name="checklist_title">ചെക്ക്‌ലിസ്റ്റ്</string>
+    <string name="revisit_prompt">വീണ്ടും സന്ദർശിക്കാൻ ആഗ്രഹിക്കുന്നുണ്ടോ? മികച്ച സമയത്തിനോ സമാന സ്ഥലങ്ങൾക്കോ SPOT AI-യോട് ചോദിക്കുക.</string>
+    <string name="ask_spot_ai">✨ SPOT AI-യോട് ചോദിക്കുക</string>
+
+    <!-- Spot Chat History -->
+    <string name="conversation_history_subtitle">നിങ്ങളുടെ സംഭാഷണ ചരിത്രം</string>
+    <string name="no_saved_chats_desc">ഇവിടെ കാണുന്നതിന് SPOT ചാറ്റിൽ നിന്ന് സംഭാഷണം സംരക്ഷിക്കുക</string>
+
+    <!-- User Profile Dialog -->
+    <string name="your_profile">നിങ്ങളുടെ പ്രൊഫൈൽ</string>
+    <string name="tap_name_to_edit">തിരുത്താൻ പേരിൽ ടാപ്പ് ചെയ്യുക</string>
+    <string name="username_label">ഉപയോക്തൃനാമം</string>
+    <string name="enter_your_name">നിങ്ങളുടെ പേര് നൽകുക</string>
+    <string name="email_label">ഇമെയിൽ</string>
+    <string name="save_changes">മാറ്റങ്ങൾ സംരക്ഷിക്കുക</string>
+    <string name="log_out">ലോഗ് ഔട്ട്</string>
+
+    <!-- Itinerary Layout -->
+    <string name="no_dates_selected">തീയതികൾ തിരഞ്ഞെടുത്തിട്ടില്ല</string>
+    <string name="select_dates_itinerary_prompt">നിങ്ങളുടെ യാത്രാപദ്ധതി കാണുന്നതിന് ദയവായി തീയതികൾ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="select_dates_btn">തീയതികൾ തിരഞ്ഞെടുക്കുക</string>
+
+    <!-- Splash Screen -->
+    <string name="tagline">നിങ്ങളുടെ യാത്ര, മികച്ച രീതിയിൽ ആസൂത്രണം ചെയ്യാം</string>
+
+    <!-- Wiki Description Translation -->
+    <string name="translate">വിവർത്തനം</string>
+    <string name="translating">വിവർത്തനം ചെയ്യുന്നു...</string>
+    <string name="show_original">യഥാർത്ഥ വിവരണം കാണുക</string>
+    <string name="original_english">ഇംഗ്ലീഷ് (യഥാർത്ഥം)</string>
+    <string name="choose_translation_language">വിവരണം വിവർത്തനം ചെയ്യുക</string>
+    <string name="translation_error">വിവർത്തനം സാധ്യമല്ല. നെറ്റ്‌വർക്ക് പരിശോധിക്കുക.</string>
+</resources>

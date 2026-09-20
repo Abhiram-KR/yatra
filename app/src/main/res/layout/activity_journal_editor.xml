@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_dashboard">
+
+    <!-- Scrollable editor content -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/editorScroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="160dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Cover photo -->
+            <FrameLayout
+                android:id="@+id/coverFrame"
+                android:layout_width="match_parent"
+                android:layout_height="200dp">
+
+                <ImageView
+                    android:id="@+id/ivCover"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="Cover photo"
+                    android:background="@color/card_surface" />
+
+                <!-- Gradient scrim -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_cover_scrim" />
+
+                <!-- Add cover label -->
+                <TextView
+                    android:id="@+id/tvAddCover"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="@string/add_cover_photo"
+                    android:textColor="#DDFFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <!-- Back button -->
+                <ImageView
+                    android:id="@+id/ivBack"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_margin="12dp"
+                    android:padding="8dp"
+                    android:background="#88000000"
+                    android:src="@drawable/back_button"
+                    app:tint="#FFFFFF"
+                    android:contentDescription="@string/back_desc" />
+
+                <!-- Action buttons (Postcard & Save) -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnGeneratePostcard"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="8dp"
+                        android:text="🎨 Postcard"
+                        android:textAllCaps="false"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="#FFFFFF"
+                        android:backgroundTint="#99000000"
+                        android:paddingHorizontal="14dp"
+                        app:cornerRadius="18dp" />
+
+                    <Button
+                        android:id="@+id/btnSaveJournal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:text="@string/save"
+                        android:textAllCaps="false"
+                        android:textStyle="bold"
+                        android:textColor="#000000"
+                        android:backgroundTint="@color/primary_yellow"
+                        android:paddingHorizontal="18dp"
+                        app:cornerRadius="18dp" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Frosted Glass Journey Metadata Card -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_glass_card"
+                android:padding="16dp"
+                android:orientation="vertical">
+
+                <!-- Title + Mood row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <EditText
+                        android:id="@+id/etTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:hint="@string/journey_title_hint"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_hint"
+                        android:textSize="22sp"
+                        android:textStyle="bold"
+                        android:background="@android:color/transparent"
+                        android:inputType="textCapSentences"
+                        android:singleLine="true"
+                        android:imeOptions="actionNext" />
+
+                    <!-- Mood emoji picker -->
+                    <TextView
+                        android:id="@+id/tvMoodPicker"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:text="😊"
+                        android:textSize="24sp"
+                        android:gravity="center"
+                        android:background="@drawable/bg_glass_circle" />
+                </LinearLayout>
+
+                <!-- Date + destination row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/tvDate"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📅 Today"
+                        android:textColor="@color/primary_yellow"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/etDestination"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="14dp"
+                        android:hint="@string/destination_journal_hint"
+                        android:textColor="@color/text_secondary"
+                        android:textColorHint="@color/text_hint"
+                        android:textSize="13sp"
+                        android:background="@android:color/transparent"
+                        android:singleLine="true" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Blocks RecyclerView -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvBlocks"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="16dp"
+                android:paddingTop="4dp"
+                android:nestedScrollingEnabled="false"
+                android:clipToPadding="false" />
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Floating add-block toolbar (bottom frosted glass text buttons) -->
+    <HorizontalScrollView
+        android:id="@+id/addBlockBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="24dp"
+        android:scrollbars="none"
+        android:paddingHorizontal="12dp"
+        android:elevation="12dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_glass_nav"
+            android:paddingHorizontal="10dp">
+
+            <!-- Add Text -->
+            <TextView
+                android:id="@+id/btnAddText"
+                style="@style/AddBlockTextBtn"
+                android:text="Text" />
+
+            <!-- Add Image -->
+            <TextView
+                android:id="@+id/btnAddImage"
+                style="@style/AddBlockTextBtn"
+                android:text="Photo" />
+
+            <!-- Add Checkbox -->
+            <TextView
+                android:id="@+id/btnAddCheckbox"
+                style="@style/AddBlockTextBtn"
+                android:text="Checklist" />
+
+            <!-- Add Sticker -->
+            <TextView
+                android:id="@+id/btnAddSticker"
+                style="@style/AddBlockTextBtn"
+                android:text="Sticker" />
+
+            <!-- Add Location -->
+            <TextView
+                android:id="@+id/btnAddLocation"
+                style="@style/AddBlockTextBtn"
+                android:text="Location" />
+
+        </LinearLayout>
+    </HorizontalScrollView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

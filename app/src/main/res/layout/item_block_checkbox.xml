@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingLeft="4dp"
+    android:paddingRight="4dp"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
+
+    <CheckBox
+        android:id="@+id/cbBlock"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_toStartOf="@id/btnDeleteBlock"
+        android:layout_alignParentStart="true"
+        android:text="Task item"
+        android:textColor="@color/text_primary"
+        android:textSize="15sp"
+        android:buttonTint="@color/primary_yellow" />
+
+    <ImageView
+        android:id="@+id/btnDeleteBlock"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_alignParentEnd="true"
+        android:layout_centerVertical="true"
+        android:src="@android:drawable/ic_menu_delete"
+        app:tint="#CC3333"
+        android:contentDescription="Delete" />
+</RelativeLayout>

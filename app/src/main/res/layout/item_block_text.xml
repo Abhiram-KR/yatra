@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_glass_card"
+    android:padding="12dp"
+    android:layout_marginHorizontal="2dp"
+    android:layout_marginBottom="12dp">
+
+    <!-- Frosted formatting toolbar with text buttons -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="34dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_rounded_12"
+        android:backgroundTint="#26FFFFFF"
+        android:paddingHorizontal="6dp"
+        android:layout_marginBottom="8dp">
+
+        <TextView
+            android:id="@+id/btnFmtBold"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:gravity="center"
+            android:text="B"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:textColor="@color/text_hint"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+
+        <TextView
+            android:id="@+id/btnFmtItalic"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:gravity="center"
+            android:text="I"
+            android:textStyle="italic|bold"
+            android:textSize="14sp"
+            android:textColor="@color/text_hint"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+
+        <TextView
+            android:id="@+id/btnFmtUnderline"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:gravity="center"
+            android:text="U"
+            android:textStyle="bold"
+            android:textSize="14sp"
+            android:textColor="@color/text_hint"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="16dp"
+            android:layout_marginHorizontal="4dp"
+            android:background="#4DFFFFFF" />
+
+        <TextView
+            android:id="@+id/btnFmtLink"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:gravity="center"
+            android:paddingHorizontal="6dp"
+            android:text="Link"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/text_hint"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="16dp"
+            android:layout_marginHorizontal="4dp"
+            android:background="#4DFFFFFF" />
+
+        <TextView
+            android:id="@+id/btnDeleteBlock"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:gravity="center"
+            android:paddingHorizontal="6dp"
+            android:text="Delete"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="#E57373"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+    </LinearLayout>
+
+    <!-- Text area -->
+    <EditText
+        android:id="@+id/etBlockText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="54dp"
+        android:background="@android:color/transparent"
+        android:hint="Write your story here..."
+        android:textColor="@color/text_primary"
+        android:textColorHint="@color/text_hint"
+        android:textSize="15sp"
+        android:lineSpacingExtra="4dp"
+        android:inputType="textMultiLine|textCapSentences"
+        android:gravity="top"
+        android:paddingHorizontal="4dp"
+        android:paddingVertical="4dp" />
+</LinearLayout>
