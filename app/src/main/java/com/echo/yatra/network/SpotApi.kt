@@ -102,6 +102,6 @@ interface SpotApi {
         val force_update: Boolean
     )
 
-    @GET("api/app-version")
+    @GET("api/admin/app-version")
     suspend fun getAppVersion(): Response<AppVersionResponse>
 }

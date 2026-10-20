@@ -1,4 +1,4 @@
-﻿package com.echo.yatra
+package com.echo.yatra
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -34,17 +34,24 @@ object PinnedLocationManager {
 
     fun isPinned(context: Context, placeName: String): Boolean {
         val set = getPrefs(context).getStringSet(KEY_PINNED_SET, emptySet()) ?: emptySet()
-        return set.contains(placeName.trim().lowercase())
+        val key = placeName.trim().lowercase()
+        val simplified = key.replace("[^a-z0-9]".toRegex(), "")
+        return set.contains(key) || set.any { it.trim().lowercase() == key || it.trim().lowercase().replace("[^a-z0-9]".toRegex(), "") == simplified }
     }
 
-    private fun setLocalPinned(context: Context, placeName: String, pinned: Boolean) {
+    fun setLocalPinned(context: Context, placeName: String, pinned: Boolean) {
         val prefs = getPrefs(context)
         val set = prefs.getStringSet(KEY_PINNED_SET, emptySet())?.toMutableSet() ?: mutableSetOf()
         val key = placeName.trim().lowercase()
+        val simplified = key.replace("[^a-z0-9]".toRegex(), "")
         if (pinned) {
             set.add(key)
         } else {
             set.remove(key)
+            set.removeAll {
+                it.trim().lowercase() == key ||
+                it.trim().lowercase().replace("[^a-z0-9]".toRegex(), "") == simplified
+            }
         }
         prefs.edit().putStringSet(KEY_PINNED_SET, set).apply()
     }
@@ -57,20 +64,20 @@ object PinnedLocationManager {
         val currentlyPinned = isPinned(context, travel.place)
         val newPinned = !currentlyPinned
         travel.isPinned = newPinned
-        setLocalPinned(context, travel.place, newPinned)
 
-        val user = FirebaseAuth.getInstance().currentUser
-        val userId = user?.uid ?: "guest_user"
-        val slug = travel.place.lowercase().trim().replace(" ", "_")
-        val docId = "_pinned_"
+        if (newPinned) {
+            setLocalPinned(context, travel.place, true)
+            val user = FirebaseAuth.getInstance().currentUser
+            val userId = user?.uid ?: "guest_user"
+            val slug = travel.place.lowercase().trim().replace("[^a-z0-9_]".toRegex(), "_")
+            val docId = "${userId}_pinned_${slug}"
 
-        val db = FirebaseFirestore.getInstance()
+            val db = FirebaseFirestore.getInstance()
 
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                if (newPinned) {
-                    val imgUrl = if (travel.image is String) travel.image else ""
-                    val imgRes = if (travel.image is Int) travel.image else 0
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val imgUrl = if (travel.image is String) travel.image as String else ""
+                    val imgRes = if (travel.image is Int) travel.image as Int else 0
 
                     val docData = hashMapOf(
                         "userId" to userId,
@@ -84,41 +91,86 @@ object PinnedLocationManager {
                         "isPinned" to true,
                         "type" to "pinned",
                         "noteTitle" to "Pinned Location",
-                        "noteContent" to ", ",
+                        "noteContent" to "${travel.place}, ${travel.location}",
                         "checklist" to emptyList<String>(),
                         "createdAt" to Timestamp.now()
                     )
                     db.collection("travel_history").document(docId).set(docData, SetOptions.merge()).await()
-                } else {
-                    db.collection("travel_history").document(docId).delete().await()
+                } catch (e: Exception) {
+                    e.printStackTrace()
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
+            }
+            onComplete(true)
+        } else {
+            unpin(context, travel.place) {
+                onComplete(false)
             }
         }
-
-        onComplete(newPinned)
     }
 
     fun unpin(
         context: Context,
         placeName: String,
-        onComplete: () -> Unit
+        documentId: String? = null,
+        onComplete: (() -> Unit)? = null
     ) {
         setLocalPinned(context, placeName, false)
         val user = FirebaseAuth.getInstance().currentUser
         val userId = user?.uid ?: "guest_user"
-        val slug = placeName.lowercase().trim().replace(" ", "_")
-        val docId = "_pinned_"
+        val slug = placeName.lowercase().trim().replace("[^a-z0-9_]".toRegex(), "_")
+        val docId = "${userId}_pinned_${slug}"
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                FirebaseFirestore.getInstance().collection("travel_history").document(docId).delete().await()
+                val db = FirebaseFirestore.getInstance()
+                // 1. Delete standard docId
+                try {
+                    db.collection("travel_history").document(docId).delete().await()
+                } catch (_: Exception) {}
+
+                // 2. Delete exact documentId if provided
+                if (!documentId.isNullOrBlank()) {
+                    try {
+                        db.collection("travel_history").document(documentId).delete().await()
+                    } catch (_: Exception) {}
+                }
+
+                // 3. Clean up any matching documents in travel_history for this user
+                if (user != null) {
+                    val duplicates = db.collection("travel_history")
+                        .whereEqualTo("userId", userId)
+                        .get().await()
+                    for (doc in duplicates.documents) {
+                        val isPinned = doc.getBoolean("isPinned") ?: false
+                        val type = doc.getString("type") ?: ""
+                        val dest = doc.getString("destination")?.trim() ?: ""
+                        val matchesPlace = dest.equals(placeName.trim(), ignoreCase = true)
+                        val isPinnedType = isPinned || type == "pinned"
+                        if (doc.id == docId || doc.id == documentId || (matchesPlace && isPinnedType)) {
+                            try {
+                                doc.reference.delete().await()
+                            } catch (_: Exception) {}
+                        }
+                    }
+                }
+
+                // 4. Also clean legacy "_pinned_" if present
+                try {
+                    val legacy = db.collection("travel_history").document("_pinned_").get().await()
+                    if (legacy.exists()) {
+                        val legacyDest = legacy.getString("destination")
+                        if (legacyDest.isNullOrBlank() || legacyDest.equals(placeName, ignoreCase = true)) {
+                            legacy.reference.delete().await()
+                        }
+                    }
+                } catch (_: Exception) {}
             } catch (e: Exception) {
                 e.printStackTrace()
             }
+            CoroutineScope(Dispatchers.Main).launch {
+                onComplete?.invoke()
+            }
         }
-        onComplete()
     }
 
     fun loadPinnedFromFirestore(

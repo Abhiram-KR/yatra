@@ -62,13 +62,13 @@
                 android:singleLine="true"
                 android:ellipsize="end" />
 
-            <!-- Total / Piggy Bank saved amount -->
+            <!-- Total / Saved amount -->
             <TextView
                 android:id="@+id/tvBudgetTotal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="🐷 ₹ 0 Saved"
+                android:text="₹ 0 Saved"
                 android:textColor="@color/primary_yellow"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -109,7 +109,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:text="🎯 Goal: ₹ 50,000 (60%)"
+                    android:text="Goal: ₹ 50,000 (60%)"
                     android:textColor="#34D399"
                     android:textStyle="bold"
                     android:textSize="11sp"

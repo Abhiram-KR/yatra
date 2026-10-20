@@ -1,31 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/llChecklistRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingLeft="4dp"
-    android:paddingRight="4dp"
-    android:paddingTop="2dp"
-    android:paddingBottom="2dp">
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/bg_glass_card"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="10dp"
+    android:layout_marginHorizontal="2dp"
+    android:layout_marginBottom="10dp">
 
     <CheckBox
         android:id="@+id/cbBlock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:buttonTint="@color/primary_yellow"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:contentDescription="Check item" />
+
+    <EditText
+        android:id="@+id/etBlockChecklist"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_toStartOf="@id/btnDeleteBlock"
-        android:layout_alignParentStart="true"
-        android:text="Task item"
+        android:layout_weight="1"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="8dp"
+        android:background="@android:color/transparent"
+        android:hint="@string/checklist_item_hint"
         android:textColor="@color/text_primary"
+        android:textColorHint="@color/text_hint"
         android:textSize="15sp"
-        android:buttonTint="@color/primary_yellow" />
+        android:inputType="textCapSentences"
+        android:imeOptions="actionDone"
+        android:maxLines="3"
+        android:paddingVertical="4dp" />
 
     <ImageView
         android:id="@+id/btnDeleteBlock"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
-        android:layout_alignParentEnd="true"
-        android:layout_centerVertical="true"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:padding="6dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@android:drawable/ic_menu_delete"
         app:tint="#CC3333"
-        android:contentDescription="Delete" />
-</RelativeLayout>
+        android:contentDescription="Delete item" />
+</LinearLayout>

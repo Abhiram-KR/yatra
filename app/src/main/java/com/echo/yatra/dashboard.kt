@@ -3,8 +3,15 @@ package com.echo.yatra
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import java.io.File
+import android.os.Environment
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import com.echo.yatra.BuildConfig
 import com.echo.yatra.network.RetrofitClient
+import com.echo.yatra.network.SpotApi
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -29,7 +36,9 @@ import com.echo.yatra.adapter.SearchSuggestion
 import com.echo.yatra.adapter.SearchSuggestionAdapter
 import com.echo.yatra.adapter.SuggestionType
 import com.echo.yatra.utils.LocaleHelper
+import com.echo.yatra.utils.MarqueeTextView
 import com.echo.yatra.utils.ThemeHelper
+import com.echo.yatra.utils.TranslationHelper
 import com.google.firebase.auth.FirebaseAuth
 import android.animation.ValueAnimator
 import android.content.Context
@@ -42,16 +51,30 @@ import android.widget.LinearLayout
 import android.content.res.ColorStateList
 import androidx.lifecycle.lifecycleScope
 import com.echo.yatra.ai.SpotModeManager
+import com.echo.yatra.events.AllEventsAdapter
+import com.echo.yatra.events.CalendarEventsManager
+import com.echo.yatra.events.EventAdapter
+import com.echo.yatra.events.EventModel
+import com.echo.yatra.utils.ImageUtils
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-class dashboard : BaseActivity() {
+class Dashboard : BaseActivity() {
+
+    companion object {
+        var hasShownUpdatePromptThisSession: Boolean = false
+    }
 
     lateinit var rvTravel: RecyclerView
     lateinit var rvEvents: RecyclerView
     lateinit var travelList: ArrayList<TravelModel>
     lateinit var eventList: ArrayList<TravelModel>
+
+    private val upcomingEvents = ArrayList<EventModel>()
+    private var isEventsActive: Boolean = false
 
     private val allKnownPlaces = ArrayList<TravelModel>()
     private lateinit var searchSuggestionAdapter: SearchSuggestionAdapter
@@ -108,7 +131,7 @@ class dashboard : BaseActivity() {
         NavigationUtils.setupBottomNavigation(this, findViewById(R.id.main))
 
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            com.echo.yatra.database.DestinationRepository.ensurePrepopulated(applicationContext, force = true)
+            com.echo.yatra.database.DestinationRepository.ensurePrepopulated(applicationContext, force = false)
             try {
                 val db = com.echo.yatra.database.DestinationDatabase.getInstance(applicationContext)
                 val allRoomDestinations = db.destinationDao().allDestinations
@@ -126,25 +149,34 @@ class dashboard : BaseActivity() {
                             id = entity.id,
                             isPinned = false,
                             latitude = entity.latitude,
-                            longitude = entity.longitude
+                            longitude = entity.longitude,
+                            category = entity.category
                         )
                     }
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        val existingIds = allKnownPlaces.map { it.id.lowercase() }.toSet()
-                        val toAdd = models.filter { it.id.lowercase() !in existingIds }
-                        allKnownPlaces.addAll(toAdd)
+                        val roomMap = models.associateBy { it.id.lowercase() }
+                        val updatedKnown = allKnownPlaces.map { local ->
+                            roomMap[local.id.lowercase()] ?: local
+                        }.toMutableList()
+                        val knownIds = updatedKnown.map { it.id.lowercase() }.toSet()
+                        models.forEach { if (it.id.lowercase() !in knownIds) updatedKnown.add(it) }
+                        allKnownPlaces.clear()
+                        allKnownPlaces.addAll(updatedKnown.sortedBy { it.place.lowercase().trim() })
 
-                        // Immediately populate dashboard widgets from Room if travelList is empty
-                        if (travelList.isEmpty()) {
-                            travelList.addAll(models.take(5))
-                            eventList.addAll(models.drop(5).take(5))
-                            rvTravel.adapter?.notifyDataSetChanged()
-                            rvEvents.adapter?.notifyDataSetChanged()
+                        // Populate Popular Destinations widget in alphabetical order (A-Z)
+                        travelList.clear()
+                        travelList.addAll(allKnownPlaces.sortedBy { it.place.lowercase().trim() })
+                        if (!isEventsActive) {
+                            eventList.clear()
+                            eventList.addAll(allKnownPlaces.shuffled().take(5))
                         }
+                        rvTravel.adapter?.notifyDataSetChanged()
+                        rvEvents.adapter?.notifyDataSetChanged()
+                        preTranslateWidgets()
                     }
                 }
             } catch (e: Exception) {
-                android.util.Log.e("dashboard", "Error syncing Room destinations to allKnownPlaces", e)
+                android.util.Log.e("Dashboard", "Error syncing Room destinations to allKnownPlaces", e)
             }
         }
     }
@@ -154,27 +186,30 @@ class dashboard : BaseActivity() {
         findViewById<SpotAiOrbView>(R.id.cvSpotAi)?.let { orb ->
             orb.setOfflineMode(SpotModeManager.isOfflineMode(this), animated = false)
         }
+        updateDashboardMarqueeState()
+        preTranslateWidgets()
         PinnedLocationManager.loadPinnedFromFirestore(this) {
             rvTravel.adapter?.notifyDataSetChanged()
             rvEvents.adapter?.notifyDataSetChanged()
         }
+        TravelReminderManager.checkAndShowReminder(this)
     }
 
     private fun initKnownPlaces() {
         allKnownPlaces.clear()
-        // Curated local destination database fallback
+        // Curated local destination database fallback sorted A-Z
         allKnownPlaces.addAll(
             listOf(
-                TravelModel(R.drawable.place1, "Ooty", "Tamil Nadu, India", "⭐ 4.9", "Rs. 15,000", "ooty"),
+                TravelModel(R.drawable.place1, "Coorg", "Karnataka, India", "⭐ 4.8", "Rs. 14,000", "coorg"),
                 TravelModel(R.drawable.place4, "Goa", "Panaji & Beaches, India", "⭐ 4.8", "Rs. 15,000", "goa"),
-                TravelModel(R.drawable.place2, "Tamilnadu", "Ooty & Madurai, India", "⭐ 4.9", "Rs. 16,000", "tamilnadu"),
+                TravelModel(R.drawable.place3, "Hampi", "Karnataka, India", "⭐ 4.7", "Rs. 12,000", "hampi"),
+                TravelModel(R.drawable.place4, "Himachal Pradesh", "Manali & Shimla, India", "⭐ 4.8", "Rs. 20,000", "himachal_pradesh"),
                 TravelModel(R.drawable.place3, "Kerala", "Munnar & Alleppey, India", "⭐ 4.9", "Rs. 22,000", "kerala"),
                 TravelModel(R.drawable.place1, "Ladakh", "Pangong & Leh, India", "⭐ 5.0", "Rs. 35,000", "ladakh"),
-                TravelModel(R.drawable.place4, "Himachal Pradesh", "Manali & Shimla, India", "⭐ 4.8", "Rs. 20,000", "himachal_pradesh"),
+                TravelModel(R.drawable.place2, "Madurai", "Tamil Nadu, India", "⭐ 4.6", "Rs. 10,000", "madurai"),
+                TravelModel(R.drawable.place1, "Ooty", "Tamil Nadu, India", "⭐ 4.9", "Rs. 15,000", "ooty"),
                 TravelModel(R.drawable.place2, "Rajasthan", "Jaipur & Udaipur, India", "⭐ 4.9", "Rs. 24,000", "rajasthan"),
-                TravelModel(R.drawable.place1, "Coorg", "Karnataka, India", "⭐ 4.8", "Rs. 14,000", "coorg"),
-                TravelModel(R.drawable.place3, "Hampi", "Karnataka, India", "⭐ 4.7", "Rs. 12,000", "hampi"),
-                TravelModel(R.drawable.place2, "Madurai", "Tamil Nadu, India", "⭐ 4.6", "Rs. 10,000", "madurai")
+                TravelModel(R.drawable.place2, "Tamilnadu", "Ooty & Madurai, India", "⭐ 4.9", "Rs. 16,000", "tamilnadu")
             )
         )
     }
@@ -184,6 +219,7 @@ class dashboard : BaseActivity() {
         rvEvents = findViewById(R.id.rvEvents)
 
         travelList = ArrayList()
+        travelList.addAll(allKnownPlaces.sortedBy { it.place.lowercase().trim() })
         eventList = ArrayList()
 
         val onTravelClick: (TravelModel) -> Unit = { travel ->
@@ -196,108 +232,233 @@ class dashboard : BaseActivity() {
         rvEvents.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         rvEvents.adapter = TravelAdapter(eventList, onTravelClick)
 
+        loadUpcomingCalendarEvents()
         fetchPlacesFromFirestore()
         startDestinationLiveUpdates()
         registerDeviceSilently()
+        checkForAppUpdates(silent = true)
+        updateDashboardMarqueeState()
+        preTranslateWidgets()
     }
 
-    private fun fetchPlacesFromFirestore() {
-        val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-        db.collection("places").get()
-            .addOnSuccessListener { result ->
-                travelList.clear()
-                eventList.clear()
-                
-                val firestorePlaces = mutableListOf<TravelModel>()
-                for (document in result) {
-                    try {
-                        val name = document.getString("name") ?: document.get("name")?.toString() ?: "Unknown"
-                        val state = document.getString("state") ?: ""
-                        val country = document.getString("country") ?: ""
-                        val rawLoc = document.get("location")
-                        val locStr = when (rawLoc) {
-                            is String -> rawLoc
-                            is Map<*, *> -> "${rawLoc["state"] ?: ""}, ${rawLoc["country"] ?: ""}".trim(',', ' ')
-                            else -> ""
-                        }
-                        val locationStr = locStr.ifBlank { if (state.isNotEmpty() && country.isNotEmpty()) "$state, $country" else state.ifEmpty { country } }.ifBlank { "India" }
-                        
-                        val images = document.get("images") as? List<*>
-                        val coverImage = document.getString("coverImage")
-                        val heroImage = document.getString("heroImage")
-                        val singleImage = document.getString("image")
-                        val imageUrl = coverImage ?: heroImage ?: singleImage ?: (images?.firstOrNull() as? String) ?: ""
-                        
-                        val ratingRaw = document.get("rating")
-                        val ratingStr = when (ratingRaw) {
-                            is Number -> "★ $ratingRaw"
-                            is String -> if (ratingRaw.startsWith("★") || ratingRaw.startsWith("⭐")) ratingRaw else "★ $ratingRaw"
-                            else -> "★ 4.5"
-                        }
-                        
-                        val budgetRaw = document.get("budget")
-                        val budgetStr = when (budgetRaw) {
-                            is Number -> "Rs. $budgetRaw"
-                            is String -> budgetRaw
-                            else -> "Rs. 15,000"
-                        }
-                        
-                        firestorePlaces.add(TravelModel(imageUrl, name, locationStr, ratingStr, budgetStr, document.id))
-                    } catch (e: Exception) {
-                        android.util.Log.e("dashboard", "Error parsing Firestore place ${document.id}", e)
-                    }
-                }
-                
-                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                    val dbRoom = com.echo.yatra.database.DestinationDatabase.getInstance(applicationContext)
-                    val dao = dbRoom.destinationDao()
+    private fun updateDashboardMarqueeState() {
+        val currentLang = LocaleHelper.getLanguage(this)
+        val isTranslateMode = currentLang != "en"
+        findViewById<MarqueeTextView>(R.id.tvPopularDestinationsTitle)?.setTranslateMode(isTranslateMode)
+        findViewById<MarqueeTextView>(R.id.tvUpcomingEventsTitle)?.setTranslateMode(isTranslateMode)
+        findViewById<MarqueeTextView>(R.id.tvCatHistory)?.setTranslateMode(isTranslateMode)
+        findViewById<MarqueeTextView>(R.id.tvCatExplore)?.setTranslateMode(isTranslateMode)
+        findViewById<MarqueeTextView>(R.id.tvCatJournal)?.setTranslateMode(isTranslateMode)
+        findViewById<MarqueeTextView>(R.id.tvCatBudget)?.setTranslateMode(isTranslateMode)
+        findViewById<MarqueeTextView>(R.id.tvCatGallery)?.setTranslateMode(isTranslateMode)
+    }
 
-                    val enriched = if (firestorePlaces.isNotEmpty()) {
-                        firestorePlaces.map { model ->
-                            val localEntity = dao.getDestinationByIdIgnoreCase(model.id)
-                                ?: dao.getDestinationByName(model.place)
-                                ?: dao.searchSingleDestination(model.place)
-
-                            val hero: Any = if (localEntity != null && localEntity.heroImage.isNotBlank()) {
-                                localEntity.heroImage
-                            } else if (localEntity != null && localEntity.coverImage.isNotBlank()) {
-                                localEntity.coverImage
-                            } else if (model.image.toString().isNotBlank() && model.image != R.drawable.placeholder) {
-                                model.image
-                            } else {
-                                R.drawable.placeholder
-                            }
-
-                            model.copy(image = hero)
-                        }
-                    } else {
-                        allKnownPlaces
-                    }
-
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        travelList.clear()
-                        eventList.clear()
-
-                        val existingIds = enriched.map { it.id.lowercase() }.toSet()
-                        val remainingLocals = allKnownPlaces.filter { it.id.lowercase() !in existingIds }
-                        allKnownPlaces.clear()
-                        allKnownPlaces.addAll(enriched)
-                        allKnownPlaces.addAll(remainingLocals)
-
-                        travelList.addAll(enriched.take(5))
-                        eventList.addAll(enriched.drop(5).take(5))
-
-                        rvTravel.adapter?.notifyDataSetChanged()
-                        rvEvents.adapter?.notifyDataSetChanged()
-                    }
-                }
+    private fun preTranslateWidgets() {
+        val currentLang = LocaleHelper.getLanguage(this)
+        if (currentLang == "en") return
+        lifecycleScope.launch(Dispatchers.IO) {
+            val places = travelList.toList()
+            for (travel in places) {
+                TranslationHelper.translateText(applicationContext, travel.place, currentLang)
+                TranslationHelper.translateText(applicationContext, travel.location, currentLang)
             }
-            .addOnFailureListener {
-                travelList.addAll(allKnownPlaces.take(5))
-                eventList.addAll(allKnownPlaces.drop(5).take(5))
+            val events = upcomingEvents.toList()
+            for (ev in events) {
+                TranslationHelper.translateText(applicationContext, ev.title, currentLang)
+                val venueClean = if (ev.venue.startsWith("📍")) ev.venue.substring(1).trim() else ev.venue
+                TranslationHelper.translateText(applicationContext, venueClean, currentLang)
+                TranslationHelper.translateText(applicationContext, ev.category, currentLang)
+                val dateClean = if (ev.dateBadge.startsWith("📅")) ev.dateBadge.substring(1).trim() else ev.dateBadge
+                TranslationHelper.translateText(applicationContext, dateClean, currentLang)
+                TranslationHelper.translateText(applicationContext, ev.ticketPrice, currentLang)
+            }
+            withContext(Dispatchers.Main) {
                 rvTravel.adapter?.notifyDataSetChanged()
                 rvEvents.adapter?.notifyDataSetChanged()
             }
+        }
+    }
+
+    private var firestoreListener: com.google.firebase.firestore.ListenerRegistration? = null
+
+    private fun fetchPlacesFromFirestore() {
+        val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+        // Query 'destinations' collection first; fallback to 'places'
+        db.collection("destinations").get()
+            .addOnSuccessListener { result ->
+                if (result != null && !result.isEmpty) {
+                    processFirestorePlaces(result)
+                } else {
+                    db.collection("places").get()
+                        .addOnSuccessListener { fallbackResult ->
+                            processFirestorePlaces(fallbackResult)
+                        }
+                        .addOnFailureListener {
+                            fallbackToLocalPlaces()
+                        }
+                }
+            }
+            .addOnFailureListener {
+                db.collection("places").get()
+                    .addOnSuccessListener { fallbackResult ->
+                        processFirestorePlaces(fallbackResult)
+                    }
+                    .addOnFailureListener {
+                        fallbackToLocalPlaces()
+                    }
+            }
+    }
+
+    private fun processFirestorePlaces(result: com.google.firebase.firestore.QuerySnapshot) {
+        val firestorePlaces = mutableListOf<TravelModel>()
+        for (document in result) {
+            try {
+                val name = document.getString("name") ?: document.get("name")?.toString() ?: continue
+                val state = document.getString("state") ?: ""
+                val country = document.getString("country") ?: ""
+                val rawLoc = document.get("location")
+                val locStr = when (rawLoc) {
+                    is String -> rawLoc
+                    is Map<*, *> -> "${rawLoc["state"] ?: ""}, ${rawLoc["country"] ?: ""}".trim(',', ' ')
+                    else -> ""
+                }
+                val locationStr = locStr.ifBlank { if (state.isNotEmpty() && country.isNotEmpty()) "$state, $country" else state.ifEmpty { country } }.ifBlank { "India" }
+
+                val coverImage = document.getString("coverImage")
+                val heroImage = document.getString("heroImage")
+                val singleImage = document.getString("image")
+                val images = document.get("images") as? List<*>
+                val imageUrl = (heroImage?.takeIf { it.isNotBlank() }
+                    ?: coverImage?.takeIf { it.isNotBlank() }
+                    ?: singleImage?.takeIf { it.isNotBlank() }
+                    ?: (images?.firstOrNull() as? String)?.takeIf { it.isNotBlank() }
+                    ?: "").trim()
+
+                val ratingRaw = document.get("rating")
+                val ratingStr = when (ratingRaw) {
+                    is Number -> "★ $ratingRaw"
+                    is String -> if (ratingRaw.startsWith("★") || ratingRaw.startsWith("⭐")) ratingRaw else "★ $ratingRaw"
+                    else -> "★ 4.5"
+                }
+
+                val budgetRaw = document.get("budget")
+                val budgetStr = when (budgetRaw) {
+                    is Number -> "Rs. $budgetRaw"
+                    is String -> budgetRaw
+                    else -> "Rs. 15,000"
+                }
+
+                val model = TravelModel(
+                    image = if (imageUrl.isNotBlank()) imageUrl else R.drawable.placeholder,
+                    place = name,
+                    location = locationStr,
+                    rating = ratingStr,
+                    price = budgetStr,
+                    id = document.id,
+                    category = document.getString("category") ?: ""
+                )
+                firestorePlaces.add(model)
+            } catch (e: Exception) {
+                android.util.Log.e("Dashboard", "Error parsing Firestore place ${document.id}", e)
+            }
+        }
+
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val dbRoom = com.echo.yatra.database.DestinationDatabase.getInstance(applicationContext)
+            val dao = dbRoom.destinationDao()
+
+            val enriched = if (firestorePlaces.isNotEmpty()) {
+                firestorePlaces.map { model ->
+                    val localEntity = dao.getDestinationByIdIgnoreCase(model.id)
+                        ?: dao.getDestinationByName(model.place)
+                        ?: dao.searchSingleDestination(model.place)
+
+                    val onlineImg = model.image.toString()
+                    val hero: Any = if (onlineImg.isNotBlank() && onlineImg != R.drawable.placeholder.toString()) {
+                        onlineImg
+                    } else if (localEntity != null && localEntity.heroImage.isNotBlank()) {
+                        localEntity.heroImage
+                    } else if (localEntity != null && localEntity.coverImage.isNotBlank()) {
+                        localEntity.coverImage
+                    } else {
+                        R.drawable.placeholder
+                    }
+
+                    // Keep Room DB updated with online data
+                    if (localEntity != null) {
+                        if (onlineImg.isNotBlank() && onlineImg != R.drawable.placeholder.toString()) {
+                            localEntity.heroImage = onlineImg
+                            localEntity.coverImage = onlineImg
+                        }
+                        localEntity.rating = model.rating
+                        localEntity.budget = model.price
+                        if (model.category.isNotBlank()) localEntity.category = model.category
+                        dao.insert(localEntity)
+                    }
+
+                    model.copy(image = hero)
+                }
+            } else {
+                allKnownPlaces
+            }
+
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                val updatedMap = enriched.associateBy { it.id.lowercase() }
+                val merged = allKnownPlaces.map { local ->
+                    updatedMap[local.id.lowercase()] ?: local
+                }.toMutableList()
+                val knownIds = merged.map { it.id.lowercase() }.toSet()
+                enriched.forEach { if (it.id.lowercase() !in knownIds) merged.add(0, it) }
+
+                allKnownPlaces.clear()
+                allKnownPlaces.addAll(merged.sortedBy { it.place.lowercase().trim() })
+
+                travelList.clear()
+                travelList.addAll(allKnownPlaces.sortedBy { it.place.lowercase().trim() })
+                rvTravel.adapter?.notifyDataSetChanged()
+
+                if (!isEventsActive) {
+                    eventList.clear()
+                    eventList.addAll(allKnownPlaces.shuffled().take(5))
+                    rvEvents.adapter?.notifyDataSetChanged()
+                } else {
+                    loadUpcomingCalendarEvents()
+                }
+            }
+        }
+    }
+
+    private fun fallbackToLocalPlaces() {
+        travelList.clear()
+        travelList.addAll(allKnownPlaces.sortedBy { it.place.lowercase().trim() })
+        rvTravel.adapter?.notifyDataSetChanged()
+
+        if (!isEventsActive) {
+            eventList.clear()
+            eventList.addAll(allKnownPlaces.shuffled().take(5))
+            rvEvents.adapter?.notifyDataSetChanged()
+        } else {
+            loadUpcomingCalendarEvents()
+        }
+    }
+
+    private fun startDestinationLiveUpdates() {
+        try {
+            val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            firestoreListener?.remove()
+            firestoreListener = db.collection("destinations")
+                .addSnapshotListener { snapshots, error ->
+                    if (error != null) {
+                        android.util.Log.w("Dashboard", "Live destinations listen error: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshots != null && !snapshots.isEmpty) {
+                        processFirestorePlaces(snapshots)
+                    }
+                }
+        } catch (e: Exception) {
+            android.util.Log.e("Dashboard", "Error attaching destinations live updates", e)
+        }
     }
 
     private fun setupSearchBar() {
@@ -314,7 +475,10 @@ class dashboard : BaseActivity() {
 
             when (suggestion.type) {
                 SuggestionType.DATABASE -> {
-                    suggestion.travelModel?.let { openDestinationDetails(it) }
+                    suggestion.travelModel?.let {
+                        val q = etDashboardSearch.text.toString().trim().ifBlank { suggestion.title }
+                        openDestinationDetails(it, fromSearch = true, searchQuery = q)
+                    }
                 }
                 SuggestionType.SPOT_AI -> {
                     openSpotChatWithLocation(suggestion.title)
@@ -366,7 +530,7 @@ class dashboard : BaseActivity() {
 
                 if (matched != null) {
                     // Redirect to Destination Details
-                    openDestinationDetails(matched)
+                    openDestinationDetails(matched, fromSearch = true, searchQuery = query)
                 } else {
                     // Not in database -> Redirect to SPOT Chat with this location
                     openSpotChatWithLocation(query)
@@ -427,11 +591,17 @@ class dashboard : BaseActivity() {
         cvSearchSuggestions.visibility = View.VISIBLE
     }
 
-    private fun openDestinationDetails(travel: TravelModel) {
+    private fun openDestinationDetails(travel: TravelModel, fromSearch: Boolean = false, searchQuery: String? = null) {
         val intent = Intent(this, DestinationDetailsActivity::class.java)
         intent.putExtra("DESTINATION_ID", travel.id.ifEmpty { travel.place.lowercase().replace(" ", "_") })
         intent.putExtra("DESTINATION_NAME", travel.place)
         intent.putExtra("DESTINATION_LOCATION", travel.location)
+        if (fromSearch) {
+            intent.putExtra("IS_FROM_SEARCH", true)
+            if (!searchQuery.isNullOrBlank()) {
+                intent.putExtra("SEARCH_QUERY", searchQuery)
+            }
+        }
         when (val img = travel.image) {
             is Int -> intent.putExtra("DESTINATION_IMAGE_RES", img)
             is String -> intent.putExtra("DESTINATION_IMAGE_URL", img)
@@ -536,7 +706,7 @@ class dashboard : BaseActivity() {
                                 }
 
                                 // Toggle mode between Online (Green) and Offline (Blue)
-                                val toggleResult = SpotModeManager.toggleManualModeWithResult(this@dashboard)
+                                val toggleResult = SpotModeManager.toggleManualModeWithResult(this@Dashboard)
                                 val newOffline = toggleResult.isOffline
                                 cvSpotAi.setHoldProgress(0f)
                                 cvSpotAi.triggerSwitchBurst(toOffline = newOffline)
@@ -606,9 +776,13 @@ class dashboard : BaseActivity() {
         }
 
         findViewById<android.widget.TextView>(R.id.tvViewMoreEvents).setOnClickListener {
-            val intent = Intent(this, DestinationListActivity::class.java)
-            intent.putExtra("TYPE", "EVENTS")
-            startActivity(intent)
+            if (isEventsActive) {
+                showAllEventsDialog()
+            } else {
+                val intent = Intent(this, DestinationListActivity::class.java)
+                intent.putExtra("TYPE", "EVENTS")
+                startActivity(intent)
+            }
         }
     }
 
@@ -732,7 +906,7 @@ class dashboard : BaseActivity() {
                 when (which) {
                     0 -> showLanguageSelectionDialog()
                     1 -> showThemeSelectionDialog()
-                    2 -> checkForAppUpdates()
+                    2 -> checkForAppUpdates(silent = false)
                     3 -> showFeedbackDialog()
                     4 -> showAboutYatraDialog()
                 }
@@ -767,9 +941,34 @@ class dashboard : BaseActivity() {
             .setView(dialogView)
             .create()
 
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            setDimAmount(0.5f)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                attributes = attributes.apply {
+                    blurBehindRadius = (20 * resources.displayMetrics.density).toInt()
+                }
+            }
+        }
 
-        dialogView.findViewById<Button>(R.id.btnAboutClose).setOnClickListener {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            val blurRadius = 20f * resources.displayMetrics.density
+            val blurEffect = android.graphics.RenderEffect.createBlurEffect(
+                blurRadius,
+                blurRadius,
+                android.graphics.Shader.TileMode.CLAMP
+            )
+            window.decorView.setRenderEffect(blurEffect)
+        }
+
+        dialog.setOnDismissListener {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                window.decorView.setRenderEffect(null)
+            }
+        }
+
+        dialogView.findViewById<View>(R.id.btnAboutClose)?.setOnClickListener {
             dialog.dismiss()
         }
 
@@ -882,13 +1081,13 @@ class dashboard : BaseActivity() {
                             rvTravel.adapter?.notifyDataSetChanged()
                             rvEvents.adapter?.notifyDataSetChanged()
 
-                            AlertDialog.Builder(this@dashboard)
+                            AlertDialog.Builder(this@Dashboard)
                                 .setTitle("✓ Room Database Synced!")
                                 .setMessage("Successfully refreshed ${result.count} destinations in Room DB from ${result.source}.\n\nYour dashboard widgets, hero images, and explore cards are now refreshed!")
                                 .setPositiveButton("Awesome", null)
                                 .show()
                         } else {
-                            AlertDialog.Builder(this@dashboard)
+                            AlertDialog.Builder(this@Dashboard)
                                 .setTitle("✕ Sync Failed")
                                 .setMessage(result.message)
                                 .setPositiveButton("OK", null)
@@ -1014,39 +1213,204 @@ class dashboard : BaseActivity() {
         pillDismissHandler?.postDelayed(pillDismissRunnable!!, 2400)
     }
 
-    private fun checkForAppUpdates() {
-        Toast.makeText(this, "Checking for updates...", Toast.LENGTH_SHORT).show()
+    private fun isNewerVersion(remoteVersion: String, currentVersion: String): Boolean {
+        try {
+            val remoteClean = remoteVersion.trim().removePrefix("v").removePrefix("V")
+            val currentClean = currentVersion.trim().removePrefix("v").removePrefix("V")
+            if (remoteClean == currentClean) return false
+            val remoteParts = remoteClean.split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
+            val currentParts = currentClean.split(".").mapNotNull { it.takeWhile { c -> c.isDigit() }.toIntOrNull() }
+            val maxLen = maxOf(remoteParts.size, currentParts.size)
+            for (i in 0 until maxLen) {
+                val r = remoteParts.getOrElse(i) { 0 }
+                val c = currentParts.getOrElse(i) { 0 }
+                if (r > c) return true
+                if (r < c) return false
+            }
+            return false
+        } catch (e: Exception) {
+            return remoteVersion.trim() != currentVersion.trim()
+        }
+    }
+
+    private fun formatDirectDownloadUrl(url: String): String {
+        val trimmed = url.trim()
+        val fileRegex = Regex("drive\\.google\\.com/file/d/([a-zA-Z0-9_-]+)")
+        val match = fileRegex.find(trimmed)
+        if (match != null) {
+            val fileId = match.groupValues[1]
+            return "https://drive.google.com/uc?export=download&id=$fileId"
+        }
+        val idRegex = Regex("[?&]id=([a-zA-Z0-9_-]+)")
+        val idMatch = idRegex.find(trimmed)
+        if (idMatch != null && trimmed.contains("drive.google.com")) {
+            val fileId = idMatch.groupValues[1]
+            return "https://drive.google.com/uc?export=download&id=$fileId"
+        }
+        return trimmed
+    }
+
+    private fun checkForAppUpdates(silent: Boolean = false) {
+        if (!silent) {
+            Toast.makeText(this, "Checking for updates...", Toast.LENGTH_SHORT).show()
+        }
         lifecycleScope.launch(Dispatchers.IO) {
+            var ver: SpotApi.AppVersionResponse? = null
+
+            // 1. Try Retrofit API call first
             try {
                 val response = RetrofitClient.api.getAppVersion()
-                withContext(Dispatchers.Main) {
-                    if (response.isSuccessful) {
-                        val ver = response.body()
-                        if (ver != null && (ver.latest_version_code > BuildConfig.VERSION_CODE || ver.force_update)) {
-                            AlertDialog.Builder(this@dashboard)
-                                .setTitle("Update Available! 🎉")
-                                .setMessage("Version ${ver.latest_version_name} is available.\n\nWhat's new:\n${ver.changelog}")
-                                .setPositiveButton("Download Update") { _, _ ->
-                                    try {
-                                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ver.download_url)))
-                                    } catch (e: Exception) {
-                                        Toast.makeText(this@dashboard, "Could not open download link.", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                                .setNegativeButton("Later", null)
-                                .show()
-                        } else if (ver != null) {
-                            Toast.makeText(this@dashboard, "✓ You're on the latest version! (v${ver.latest_version_name})", Toast.LENGTH_LONG).show()
-                        }
-                    } else {
-                        Toast.makeText(this@dashboard, "Could not check for updates. Please try again.", Toast.LENGTH_SHORT).show()
-                    }
+                if (response.isSuccessful && response.body() != null) {
+                    ver = response.body()
                 }
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@dashboard, "Could not check for updates. Please try again.", Toast.LENGTH_SHORT).show()
+                android.util.Log.w("Dashboard", "Retrofit getAppVersion failed, trying Firestore fallback", e)
+            }
+
+            // 2. Fallback to Cloud Firestore if Retrofit didn't succeed (e.g. Render sleeping)
+            if (ver == null) {
+                try {
+                    val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                    val task = db.collection("app_config").document("app_version").get().await()
+                    if (task != null && task.exists()) {
+                        val code = (task.get("latest_version_code") as? Number)?.toInt() ?: 1
+                        val name = task.getString("latest_version_name") ?: "1.0"
+                        val changelog = task.getString("changelog") ?: ""
+                        val downloadUrl = task.getString("download_url") ?: ""
+                        val forceUpdate = task.getBoolean("force_update") ?: false
+                        ver = SpotApi.AppVersionResponse(code, name, changelog, downloadUrl, forceUpdate)
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("Dashboard", "Firestore getAppVersion fallback failed", e)
                 }
             }
+
+            withContext(Dispatchers.Main) {
+                if (ver != null) {
+                    val isCodeHigher = ver.latest_version_code > BuildConfig.VERSION_CODE
+                    val isNameNewer = isNewerVersion(ver.latest_version_name, BuildConfig.VERSION_NAME)
+                    val hasUpdate = isCodeHigher || isNameNewer || ver.force_update
+
+                    if (hasUpdate) {
+                        if (silent && hasShownUpdatePromptThisSession && !ver.force_update) {
+                            return@withContext
+                        }
+                        hasShownUpdatePromptThisSession = true
+
+                        val directUrl = formatDirectDownloadUrl(ver.download_url)
+                        val changelogText = if (ver.changelog.isNotBlank()) ver.changelog else "General improvements and fixes."
+                        val builder = AlertDialog.Builder(this@Dashboard)
+                            .setTitle("Update Available! 🎉")
+                            .setMessage("Version ${ver.latest_version_name} is available!\n\n• Installed: v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})\n• Latest: v${ver.latest_version_name} (Build ${ver.latest_version_code})\n\nWhat's new:\n$changelogText")
+                            .setPositiveButton("Download Update") { _, _ ->
+                                startInAppDownloadAndInstall(directUrl, ver.latest_version_name)
+                            }
+
+                        if (ver.force_update) {
+                            builder.setCancelable(false)
+                            builder.setNegativeButton("Exit") { _, _ -> finish() }
+                        } else {
+                            builder.setNegativeButton("Later") { _, _ ->
+                                hasShownUpdatePromptThisSession = true
+                            }
+                        }
+
+                        builder.show()
+                    } else if (!silent) {
+                        Toast.makeText(this@Dashboard, "✓ You're on the latest version! (v${BuildConfig.VERSION_NAME})", Toast.LENGTH_LONG).show()
+                    }
+                } else if (!silent) {
+                    Toast.makeText(this@Dashboard, "Could not check for updates. Please try again.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    private fun startInAppDownloadAndInstall(downloadUrl: String, versionName: String) {
+        val progressDialog = AlertDialog.Builder(this)
+            .setTitle("Downloading Update")
+            .setMessage("Downloading Yatra v$versionName...\nPlease wait.")
+            .setCancelable(false)
+            .create()
+        progressDialog.show()
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            var downloadedFile: File? = null
+            try {
+                val okHttpClient = OkHttpClient.Builder()
+                    .followRedirects(true)
+                    .followSslRedirects(true)
+                    .connectTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(120, java.util.concurrent.TimeUnit.SECONDS)
+                    .build()
+
+                val request = Request.Builder()
+                    .url(downloadUrl)
+                    .build()
+
+                val response = okHttpClient.newCall(request).execute()
+                if (response.isSuccessful && response.body != null) {
+                    val targetDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: cacheDir
+                    val file = File(targetDir, "yatra_v${versionName.replace(".", "_")}.apk")
+                    response.body!!.byteStream().use { input ->
+                        file.outputStream().use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    downloadedFile = file
+                }
+            } catch (e: Exception) {
+                android.util.Log.e("Dashboard", "In-app download error", e)
+            }
+
+            withContext(Dispatchers.Main) {
+                progressDialog.dismiss()
+                if (downloadedFile != null && downloadedFile.exists() && downloadedFile.length() > 50000) {
+                    installApk(downloadedFile)
+                } else {
+                    // Fallback to browser if direct APK streaming was blocked or returned a web confirmation
+                    Toast.makeText(this@Dashboard, "Opening download link in browser. Please tap the downloaded file to install.", Toast.LENGTH_LONG).show()
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                        startActivity(intent)
+                    } catch (e: Exception) {
+                        Toast.makeText(this@Dashboard, "Could not open download link.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun installApk(file: File) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                if (!packageManager.canRequestPackageInstalls()) {
+                    Toast.makeText(this, "Please allow Yatra to install app updates", Toast.LENGTH_LONG).show()
+                    val permissionIntent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                        data = Uri.parse("package:$packageName")
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    }
+                    startActivity(permissionIntent)
+                    return
+                }
+            }
+
+            val apkUri = FileProvider.getUriForFile(
+                this,
+                "${packageName}.fileprovider",
+                file
+            )
+
+            val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(apkUri, "application/vnd.android.package-archive")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+            }
+            startActivity(installIntent)
+        } catch (e: Exception) {
+            android.util.Log.e("Dashboard", "Error launching APK installer", e)
+            Toast.makeText(this, "Could not launch installer. File saved to Downloads.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -1136,31 +1500,69 @@ class dashboard : BaseActivity() {
     }
 
     private fun submitFeedback(message: String, rating: Int) {
-        lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
-                val uid = user?.uid ?: "anonymous"
-                val url = java.net.URL("https://spot-ai-fzt9.onrender.com/api/user/feedback")
-                val conn = url.openConnection() as java.net.HttpURLConnection
-                conn.requestMethod = "POST"
-                conn.setRequestProperty("Content-Type", "application/json")
-                conn.doOutput = true
-                conn.connectTimeout = 8000
-                val body = """{"uid":"$uid","message":${com.google.gson.JsonPrimitive(message)},"rating":$rating,"app_version":"${BuildConfig.VERSION_NAME}"}"""
-                conn.outputStream.write(body.toByteArray())
-                val code = conn.responseCode
-                withContext(Dispatchers.Main) {
-                    if (code == 200) {
-                        Toast.makeText(this@dashboard, "✓ Thank you for your feedback!", Toast.LENGTH_LONG).show()
-                    } else {
-                        Toast.makeText(this@dashboard, "Could not submit feedback. Try again.", Toast.LENGTH_SHORT).show()
+        val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        val uid = user?.uid ?: "anonymous"
+        val email = user?.email ?: ""
+        val displayName = user?.displayName ?: ""
+        val now = System.currentTimeMillis()
+
+        val feedbackData = hashMapOf(
+            "uid" to uid,
+            "user_email" to email,
+            "user_name" to displayName,
+            "message" to message.trim(),
+            "rating" to rating,
+            "app_version" to BuildConfig.VERSION_NAME,
+            "device_model" to android.os.Build.MODEL,
+            "os_version" to android.os.Build.VERSION.RELEASE,
+            "timestamp" to now,
+            "destination_context" to ""
+        )
+
+        // 1. Primary write: Direct to Firebase Firestore "feedback" collection
+        val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+        db.collection("feedback")
+            .add(feedbackData)
+            .addOnSuccessListener {
+                Toast.makeText(this@Dashboard, "✓ Thank you for your feedback!", Toast.LENGTH_LONG).show()
+            }
+            .addOnFailureListener { firestoreErr ->
+                android.util.Log.w("Dashboard", "Firestore feedback write failed: ${firestoreErr.message}. Attempting HTTP fallback...")
+                // Fallback to HTTP if Firestore SDK write fails
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val ok = trySendFeedbackHttp(uid, email, displayName, message, rating)
+                    withContext(Dispatchers.Main) {
+                        if (ok) {
+                            Toast.makeText(this@Dashboard, "✓ Thank you for your feedback!", Toast.LENGTH_LONG).show()
+                        } else {
+                            Toast.makeText(this@Dashboard, "Could not submit feedback. Try again.", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(this@dashboard, "Could not submit feedback. Try again.", Toast.LENGTH_SHORT).show()
-                }
             }
+
+        // 2. Also ping backend in background (silent, non-blocking) so backend server receives it
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                trySendFeedbackHttp(uid, email, displayName, message, rating)
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun trySendFeedbackHttp(uid: String, email: String, displayName: String, message: String, rating: Int): Boolean {
+        return try {
+            val url = java.net.URL("https://spot-ai-fzt9.onrender.com/api/user/feedback")
+            val conn = url.openConnection() as java.net.HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.doOutput = true
+            conn.connectTimeout = 15000
+            conn.readTimeout = 15000
+            val body = """{"uid":"$uid","user_email":${com.google.gson.JsonPrimitive(email)},"user_name":${com.google.gson.JsonPrimitive(displayName)},"message":${com.google.gson.JsonPrimitive(message)},"rating":$rating,"app_version":"${BuildConfig.VERSION_NAME}","device_model":"${android.os.Build.MODEL}","os_version":"${android.os.Build.VERSION.RELEASE}"}"""
+            conn.outputStream.write(body.toByteArray())
+            conn.responseCode == 200
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -1169,6 +1571,26 @@ class dashboard : BaseActivity() {
     // ─────────────────────────────────────────────────────────────
     private fun registerDeviceSilently() {
         val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser ?: return
+        val now = System.currentTimeMillis()
+        val userData = hashMapOf(
+            "uid" to user.uid,
+            "email" to (user.email ?: ""),
+            "display_name" to (user.displayName ?: ""),
+            "app_version" to BuildConfig.VERSION_NAME,
+            "device_model" to android.os.Build.MODEL,
+            "os_version" to android.os.Build.VERSION.RELEASE,
+            "last_seen" to now
+        )
+
+        // 1. Direct write to Firestore "users" collection with merge (Primary, reliable)
+        try {
+            val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            db.collection("users").document(user.uid)
+                .set(userData, com.google.firebase.firestore.SetOptions.merge())
+                .addOnFailureListener { /* silent */ }
+        } catch (_: Exception) {}
+
+        // 2. Secondary background ping to backend HTTP
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val url = java.net.URL("https://spot-ai-fzt9.onrender.com/api/user/register-device")
@@ -1176,7 +1598,8 @@ class dashboard : BaseActivity() {
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.doOutput = true
-                conn.connectTimeout = 6000
+                conn.connectTimeout = 8000
+                conn.readTimeout = 8000
                 val email = com.google.gson.JsonPrimitive(user.email ?: "")
                 val name = com.google.gson.JsonPrimitive(user.displayName ?: "")
                 val body = """{"uid":"${user.uid}","email":$email,"display_name":$name,"app_version":"${BuildConfig.VERSION_NAME}","device_model":"${android.os.Build.MODEL}","os_version":"${android.os.Build.VERSION.RELEASE}"}"""
@@ -1188,67 +1611,194 @@ class dashboard : BaseActivity() {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // Firestore real-time listener — auto-refresh dashboard when
-    // admin adds / removes / updates destinations in Firestore
-    // ─────────────────────────────────────────────────────────────
-    private var firestoreListener: com.google.firebase.firestore.ListenerRegistration? = null
 
-    private fun startDestinationLiveUpdates() {
-        val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-        firestoreListener = db.collection("destinations")
-            .addSnapshotListener { snapshot, error ->
-                if (error != null || snapshot == null) return@addSnapshotListener
-                val updatedModels = mutableListOf<TravelModel>()
-                for (doc in snapshot.documents) {
-                    try {
-                        val name = doc.getString("name") ?: continue
-                        val location = doc.getString("location") ?: ""
-                        val coverImage = doc.getString("coverImage") ?: doc.getString("heroImage") ?: ""
-                        val ratingRaw = doc.get("rating")
-                        val ratingStr = when (ratingRaw) {
-                            is Number -> "★ $ratingRaw"
-                            is String -> if (ratingRaw.startsWith("★") || ratingRaw.startsWith("⭐")) ratingRaw else "★ $ratingRaw"
-                            else -> "★ 4.5"
-                        }
-                        val budgetRaw = doc.get("budget")
-                        val budgetStr = when (budgetRaw) {
-                            is Number -> "Rs. $budgetRaw"
-                            is String -> budgetRaw
-                            else -> "Rs. 15,000"
-                        }
-                        val lat = (doc.get("latitude") as? Number)?.toDouble() ?: 0.0
-                        val lng = (doc.get("longitude") as? Number)?.toDouble() ?: 0.0
-                        updatedModels.add(
-                            TravelModel(
-                                image = coverImage.ifBlank { R.drawable.placeholder },
-                                place = name,
-                                location = location,
-                                rating = ratingStr,
-                                price = budgetStr,
-                                id = doc.id,
-                                isPinned = false,
-                                latitude = lat,
-                                longitude = lng
-                            )
-                        )
-                    } catch (e: Exception) {
-                        android.util.Log.e("dashboard", "Firestore live update parse error", e)
+
+    // ─────────────────────────────────────────────────────────────
+    // Calendar Events Engine — checks current month and searches
+    // local Room DB destinations for matching events, with random
+    // destination widgets fallback if no events found for current month
+    // ─────────────────────────────────────────────────────────────
+    private fun loadUpcomingCalendarEvents() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val events = CalendarEventsManager.getEventsForCurrentMonth(applicationContext)
+            withContext(Dispatchers.Main) {
+                if (events.isNotEmpty()) {
+                    isEventsActive = true
+                    upcomingEvents.clear()
+                    upcomingEvents.addAll(events)
+                    rvEvents.adapter = EventAdapter(upcomingEvents) { event ->
+                        showEventDetailsDialog(event)
                     }
-                }
-                if (updatedModels.isNotEmpty()) {
-                    val existingIds = allKnownPlaces.map { it.id.lowercase() }.toSet()
-                    val newOnes = updatedModels.filter { it.id.lowercase() !in existingIds }
-                    if (newOnes.isNotEmpty()) {
-                        allKnownPlaces.addAll(0, newOnes)
-                        travelList.clear()
-                        eventList.clear()
-                        travelList.addAll(allKnownPlaces.take(5))
-                        eventList.addAll(allKnownPlaces.drop(5).take(5))
-                        rvTravel.adapter?.notifyDataSetChanged()
-                        rvEvents.adapter?.notifyDataSetChanged()
-                    }
+                    preTranslateWidgets()
+                } else {
+                    // Fallback: Show random pre-stored destination widgets as usual
+                    isEventsActive = false
+                    eventList.clear()
+                    eventList.addAll(allKnownPlaces.shuffled().take(5))
+                    rvEvents.adapter = TravelAdapter(eventList, onItemClick = { travel ->
+                        openDestinationDetails(travel)
+                    })
+                    preTranslateWidgets()
                 }
             }
+        }
+    }
+
+    private fun showEventDetailsDialog(event: EventModel) {
+        val bottomSheet = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_event_details, null)
+        bottomSheet.setContentView(view)
+
+        val ivClose = view.findViewById<ImageView>(R.id.ivCloseEventDetails)
+        val ivHero = view.findViewById<ImageView>(R.id.ivDetailHeroImage)
+        val tvCategory = view.findViewById<TextView>(R.id.tvDetailCategory)
+        val tvDateBadge = view.findViewById<TextView>(R.id.tvDetailDateBadge)
+        val tvTitle = view.findViewById<TextView>(R.id.tvDetailTitle)
+        val tvVenue = view.findViewById<TextView>(R.id.tvDetailVenue)
+        val tvDateFull = view.findViewById<TextView>(R.id.tvDetailDateFull)
+        val tvDescription = view.findViewById<TextView>(R.id.tvDetailDescription)
+        val llHighlights = view.findViewById<LinearLayout>(R.id.llDetailHighlights)
+        val cvHostDest = view.findViewById<View>(R.id.cvHostDestination)
+        val tvHostTitle = view.findViewById<TextView>(R.id.tvHostDestTitle)
+        val tvHostWeather = view.findViewById<TextView>(R.id.tvHostDestWeather)
+        val tvHostSummary = view.findViewById<TextView>(R.id.tvHostDestSummary)
+        val btnAskSpot = view.findViewById<View>(R.id.btnAskSpotAi)
+        val btnExploreDest = view.findViewById<View>(R.id.btnExploreDestination)
+
+        ImageUtils.loadDestinationImage(ivHero, event.image)
+        tvCategory.text = event.category
+        tvDateBadge.text = "📅 ${event.dateBadge}"
+        tvTitle.text = event.title
+        tvVenue.text = if (event.venue.startsWith("📍")) event.venue else "📍 ${event.venue}"
+        tvDateFull.text = "🗓️ ${event.dateFull} • ${event.ticketPrice}"
+        tvDescription.text = event.description
+
+        val currentLang = LocaleHelper.getLanguage(this)
+        if (currentLang != "en") {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val transTitle = TranslationHelper.translateText(applicationContext, event.title, currentLang).getOrDefault(event.title)
+                val venueClean = if (event.venue.startsWith("📍")) event.venue.substring(1).trim() else event.venue
+                val transVenue = TranslationHelper.translateText(applicationContext, venueClean, currentLang).getOrDefault(venueClean)
+                val transCategory = TranslationHelper.translateText(applicationContext, event.category, currentLang).getOrDefault(event.category)
+                val dateClean = if (event.dateBadge.startsWith("📅")) event.dateBadge.substring(1).trim() else event.dateBadge
+                val transDate = TranslationHelper.translateText(applicationContext, dateClean, currentLang).getOrDefault(dateClean)
+                val transPrice = TranslationHelper.translateText(applicationContext, event.ticketPrice, currentLang).getOrDefault(event.ticketPrice)
+                val transDesc = TranslationHelper.translateText(applicationContext, event.description, currentLang).getOrDefault(event.description)
+
+                withContext(Dispatchers.Main) {
+                    tvTitle.text = transTitle
+                    tvVenue.text = "📍 $transVenue"
+                    tvCategory.text = transCategory
+                    tvDateBadge.text = "📅 $transDate"
+                    tvDateFull.text = "🗓️ $transDate • $transPrice"
+                    tvDescription.text = transDesc
+                }
+            }
+        }
+
+        llHighlights.removeAllViews()
+        for (highlight in event.highlights) {
+            val pill = TextView(this).apply {
+                text = "✨ $highlight"
+                textSize = 11f
+                setTextColor(Color.parseColor("#FFC833"))
+                setBackgroundResource(R.drawable.bg_event_date_pill)
+                val padH = (10 * resources.displayMetrics.density).toInt()
+                val padV = (4 * resources.displayMetrics.density).toInt()
+                setPadding(padH, padV, padH, padV)
+                val lp = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = (8 * resources.displayMetrics.density).toInt()
+                }
+                layoutParams = lp
+            }
+            llHighlights.addView(pill)
+        }
+
+        val dest = event.destinationEntity
+        if (dest != null) {
+            cvHostDest.visibility = View.VISIBLE
+            tvHostTitle.text = "🏛️ Host Destination: ${dest.name}"
+            tvHostWeather.text = "☀️ ${dest.weatherTempC}°C ${dest.weatherCondition}"
+            val rawSummary = if (dest.travelInfo.isNotBlank()) {
+                dest.travelInfo
+            } else {
+                dest.wikiSummary
+            }
+            val plainSummary = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                android.text.Html.fromHtml(rawSummary, android.text.Html.FROM_HTML_MODE_COMPACT).toString()
+            } else {
+                @Suppress("DEPRECATION")
+                android.text.Html.fromHtml(rawSummary).toString()
+            }
+            tvHostSummary.text = plainSummary.trim()
+        } else {
+            cvHostDest.visibility = View.GONE
+        }
+
+        ivClose.setOnClickListener { bottomSheet.dismiss() }
+
+        btnAskSpot.setOnClickListener {
+            bottomSheet.dismiss()
+            val intent = Intent(this, Spot_chat::class.java)
+            val destName = dest?.name ?: event.venue.substringBefore(",").trim()
+            intent.putExtra("DESTINATION_NAME", destName)
+            intent.putExtra(
+                "INITIAL_PROMPT",
+                "I am planning to attend ${event.title} at ${event.venue} (${event.dateFull}). Can you give me a comprehensive travel itinerary, best days to experience it, local cultural traditions to know, and packing/stay tips?"
+            )
+            startActivity(intent)
+        }
+
+        btnExploreDest.setOnClickListener {
+            bottomSheet.dismiss()
+            val travel = event.travelModel ?: if (dest != null) {
+                TravelModel(
+                    image = dest.heroImage.ifBlank { dest.coverImage },
+                    place = dest.name,
+                    location = dest.location,
+                    rating = dest.rating,
+                    price = dest.budget,
+                    id = dest.id,
+                    latitude = dest.latitude,
+                    longitude = dest.longitude,
+                    category = dest.category
+                )
+            } else null
+
+            if (travel != null) {
+                openDestinationDetails(travel)
+            } else {
+                val intent = Intent(this, DestinationListActivity::class.java)
+                startActivity(intent)
+            }
+        }
+
+        bottomSheet.show()
+    }
+
+    private fun showAllEventsDialog() {
+        val bottomSheet = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_all_events, null)
+        bottomSheet.setContentView(view)
+
+        val ivClose = view.findViewById<ImageView>(R.id.ivCloseAllEvents)
+        val rvList = view.findViewById<RecyclerView>(R.id.rvAllEventsList)
+
+        ivClose.setOnClickListener { bottomSheet.dismiss() }
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            val allEvents = CalendarEventsManager.getAllEvents(applicationContext)
+            withContext(Dispatchers.Main) {
+                rvList.adapter = AllEventsAdapter(allEvents) { selectedEvent ->
+                    bottomSheet.dismiss()
+                    showEventDetailsDialog(selectedEvent)
+                }
+            }
+        }
+
+        bottomSheet.show()
     }
 }

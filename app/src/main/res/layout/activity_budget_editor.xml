@@ -71,7 +71,7 @@
                     android:textSize="16sp"
                     android:singleLine="true" />
 
-                <!-- Piggy Bank & Savings Goal Card -->
+                <!-- Budget & Savings Goal Card -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -90,7 +90,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="🐷 Trip Piggy Bank"
+                            android:text="Trip Budget"
                             android:textColor="@color/primary_yellow"
                             android:textSize="17sp"
                             android:textStyle="bold" />
@@ -117,12 +117,23 @@
                         android:textSize="22sp"
                         android:textStyle="bold" />
 
-                    <!-- Piggy Bank Quick Add / Minus Toolbar -->
+                    <!-- Destination Minimum Budget Indicator -->
+                    <TextView
+                        android:id="@+id/tvMinBudgetNotice"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="📍 Recommended minimum to visit: ₹ 0"
+                        android:textColor="@color/primary_yellow"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                    <!-- Budget Quick Add / Minus Toolbar -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Quick Piggy Bank Adjust (+ / -)"
+                        android:text="Quick Budget Adjust (+ / -)"
                         android:textColor="@color/text_hint"
                         android:textSize="12sp" />
 
@@ -190,7 +201,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="🎯 Target Budget Goal (Optional)"
+                            android:text="Target Budget Goal (Optional)"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -234,7 +245,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Set a target budget to track your piggy bank progress!"
+                        android:text="Set a target budget to track your budget progress!"
                         android:textColor="@color/text_hint"
                         android:textSize="12sp" />
                 </LinearLayout>

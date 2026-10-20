@@ -1,18 +1,23 @@
 package com.echo.yatra.journal
 
+import android.content.Context
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
 import android.text.Editable
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextWatcher
-import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
-import android.graphics.Typeface
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.*
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.echo.yatra.R
@@ -99,17 +104,20 @@ class JournalBlockAdapter(
                 updateFmtState(block)
             }
             btnLink.setOnClickListener {
-                // Notify editor to show link dialog
-                onLocationClick(pos)   // reusing callback; editor checks block type
+                val p = bindingAdapterPosition
+                if (p != RecyclerView.NO_POSITION) onLocationClick(p)
             }
-            btnDelete.setOnClickListener { onDeleteBlock(pos) }
+            btnDelete.setOnClickListener {
+                val p = bindingAdapterPosition
+                if (p != RecyclerView.NO_POSITION) onDeleteBlock(p)
+            }
         }
 
         private val watcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {
                 val p = bindingAdapterPosition
-                if (p != RecyclerView.NO_ID.toInt()) blocks[p].text = s?.toString() ?: ""
+                if (p != RecyclerView.NO_POSITION && p in blocks.indices) blocks[p].text = s?.toString() ?: ""
             }
             override fun afterTextChanged(s: Editable?) {}
         }
@@ -146,26 +154,89 @@ class JournalBlockAdapter(
             if (block.imageUri.isNotEmpty()) {
                 Glide.with(img).load(Uri.parse(block.imageUri)).centerCrop().into(img)
             }
-            img.setOnClickListener { onImageClick(pos) }
-            btnDel.setOnClickListener { onDeleteBlock(pos) }
+            img.setOnClickListener {
+                val p = bindingAdapterPosition
+                if (p != RecyclerView.NO_POSITION) onImageClick(p)
+            }
+            btnDel.setOnClickListener {
+                val p = bindingAdapterPosition
+                if (p != RecyclerView.NO_POSITION) onDeleteBlock(p)
+            }
         }
     }
 
     // ── Checkbox ViewHolder ───────────────────────────────────────────────────
     inner class CheckboxVH(view: View) : RecyclerView.ViewHolder(view) {
-        private val cb: CheckBox   = view.findViewById(R.id.cbBlock)
+        private val cb: CheckBox = view.findViewById(R.id.cbBlock)
+        private val et: EditText = view.findViewById(R.id.etBlockChecklist)
         private val btnDel: ImageView = view.findViewById(R.id.btnDeleteBlock)
+
+        private val textWatcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {
+                val p = bindingAdapterPosition
+                if (p != RecyclerView.NO_POSITION && p in blocks.indices) {
+                    blocks[p].text = s?.toString() ?: ""
+                }
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        }
+
+        init {
+            itemView.setOnClickListener {
+                et.requestFocus()
+                val imm = itemView.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.showSoftInput(et, InputMethodManager.SHOW_IMPLICIT)
+            }
+
+            et.setOnEditorActionListener { _, actionId, event ->
+                if (actionId == EditorInfo.IME_ACTION_DONE ||
+                    (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)) {
+                    et.clearFocus()
+                    val imm = itemView.context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                    imm?.hideSoftInputFromWindow(et.windowToken, 0)
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+
         fun bind(block: JournalBlock, pos: Int) {
+            // Unbind listeners before mutating state
             cb.setOnCheckedChangeListener(null)
             cb.isChecked = block.checked
-            cb.text = block.text
-            cb.setOnCheckedChangeListener { _, isChecked -> block.checked = isChecked }
-            cb.addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
-                override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) { block.text = s?.toString() ?: "" }
-                override fun afterTextChanged(s: Editable?) {}
-            })
-            btnDel.setOnClickListener { onDeleteBlock(pos) }
+
+            et.removeTextChangedListener(textWatcher)
+            et.setText(block.text)
+            updateCheckedVisuals(block.checked)
+            et.addTextChangedListener(textWatcher)
+
+            cb.setOnCheckedChangeListener { _, isChecked ->
+                val p = bindingAdapterPosition
+                if (p != RecyclerView.NO_POSITION && p in blocks.indices) {
+                    blocks[p].checked = isChecked
+                    updateCheckedVisuals(isChecked)
+                }
+            }
+
+            btnDel.setOnClickListener {
+                val p = bindingAdapterPosition
+                if (p != RecyclerView.NO_POSITION) {
+                    onDeleteBlock(p)
+                }
+            }
+        }
+
+        private fun updateCheckedVisuals(isChecked: Boolean) {
+            val context = itemView.context
+            if (isChecked) {
+                et.paintFlags = et.paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
+                et.setTextColor(ContextCompat.getColor(context, R.color.text_hint))
+            } else {
+                et.paintFlags = et.paintFlags and Paint.STRIKE_THRU_TEXT_FLAG.inv()
+                et.setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            }
         }
     }
 
@@ -175,7 +246,10 @@ class JournalBlockAdapter(
         private val btnDel: ImageView = view.findViewById(R.id.btnDeleteBlock)
         fun bind(block: JournalBlock) {
             tv.text = block.stickerEmoji
-            btnDel.setOnClickListener { onDeleteBlock(bindingAdapterPosition) }
+            btnDel.setOnClickListener {
+                val p = bindingAdapterPosition
+                if (p != RecyclerView.NO_POSITION) onDeleteBlock(p)
+            }
         }
     }
 
@@ -188,8 +262,14 @@ class JournalBlockAdapter(
         fun bind(block: JournalBlock, pos: Int) {
             tvName.text = block.locationName.ifEmpty { "Unnamed Location" }
             tvAddr.text = block.locationAddress
-            btnEdit.setOnClickListener { onLocationClick(pos) }
-            btnDel.setOnClickListener  { onDeleteBlock(pos) }
+            btnEdit.setOnClickListener {
+                val p = bindingAdapterPosition
+                if (p != RecyclerView.NO_POSITION) onLocationClick(p)
+            }
+            btnDel.setOnClickListener  {
+                val p = bindingAdapterPosition
+                if (p != RecyclerView.NO_POSITION) onDeleteBlock(p)
+            }
         }
     }
 }

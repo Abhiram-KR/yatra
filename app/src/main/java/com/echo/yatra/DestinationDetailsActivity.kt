@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.location.Location
+import android.location.Geocoder
 import android.net.Uri
 import android.os.Bundle
 import java.util.Locale
@@ -25,6 +26,7 @@ import com.echo.yatra.database.DestinationEntity
 import com.echo.yatra.database.DestinationRepository
 import androidx.activity.enableEdgeToEdge
 import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
@@ -42,7 +44,9 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.tasks.await
 import java.util.Calendar
 import android.widget.ProgressBar
@@ -77,8 +81,20 @@ class DestinationDetailsActivity : BaseActivity() {
     private var youtubeShortId: String? = null
 
     private var originalWikiHtml: String = ""
+    private var originalTravelInfo: String = ""
+    private var originalPlaceName: String = ""
+    private var originalLocationName: String = ""
+    private var originalWeatherLabel: String = ""
     private var currentDisplayLang: String = "en"
     private var isUserExplicitChoice: Boolean = false
+
+    private var isFromSearch: Boolean = false
+    private var searchQuery: String? = null
+    private var isUserCurrentlyHere: Boolean = false
+    private var userCurrentLocality: String? = null
+    private var userCurrentSubLocality: String? = null
+    private var userCurrentAdminArea: String? = null
+    private var userCurrentFeatureName: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -89,10 +105,15 @@ class DestinationDetailsActivity : BaseActivity() {
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
-        destinationName = intent.getStringExtra("DESTINATION_NAME") ?: "Ooty"
+        isFromSearch = intent.getBooleanExtra("IS_FROM_SEARCH", false)
+        searchQuery = intent.getStringExtra("SEARCH_QUERY")
+
+        destinationName = intent.getStringExtra("DESTINATION_NAME") ?: ""
+        originalPlaceName = destinationName
         val rawId = intent.getStringExtra("DESTINATION_ID")
         destinationId = if (!rawId.isNullOrBlank()) rawId else destinationName.lowercase().trim().replace(" ", "_")
-        destinationLocation = intent.getStringExtra("DESTINATION_LOCATION") ?: "Tamil Nadu, India"
+        destinationLocation = intent.getStringExtra("DESTINATION_LOCATION") ?: ""
+        originalLocationName = destinationLocation
         destinationImageUrl = intent.getStringExtra("DESTINATION_IMAGE_URL")
         destinationPrice = intent.getStringExtra("DESTINATION_PRICE") ?: "15,000"
 
@@ -161,7 +182,11 @@ class DestinationDetailsActivity : BaseActivity() {
                     100
                 )
             } else {
-                Toast.makeText(this, "Refreshing location & distance...", Toast.LENGTH_SHORT).show()
+                if (isUserCurrentlyHere) {
+                    Toast.makeText(this, getString(R.string.you_are_here), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Refreshing location & distance...", Toast.LENGTH_SHORT).show()
+                }
                 requestLocationAndCalculateDistance()
             }
         }
@@ -260,48 +285,132 @@ class DestinationDetailsActivity : BaseActivity() {
         val tvLabel = findViewById<TextView>(R.id.tvTranslateLabel)
         val pbTranslating = findViewById<ProgressBar>(R.id.pbTranslating)
 
-        if (originalWikiHtml.isBlank()) return
+        if (originalWikiHtml.isBlank() && originalTravelInfo.isBlank()) return
 
         if (targetLang == "en") {
             tvOverview.text = Html.fromHtml(originalWikiHtml, Html.FROM_HTML_MODE_COMPACT)
             tvLabel?.text = getString(R.string.translate)
             pbTranslating?.visibility = View.GONE
+
+            if (originalPlaceName.isNotBlank()) findViewById<TextView>(R.id.tvPlaceName)?.text = originalPlaceName
+            if (originalLocationName.isNotBlank()) findViewById<TextView>(R.id.tvLocationName)?.text = originalLocationName
+            if (originalTravelInfo.isNotBlank()) findViewById<TextView>(R.id.tvTravelInfo)?.text = originalTravelInfo
+            findViewById<TextView>(R.id.tvAboutDestinationHeader)?.text = getString(R.string.about_destination)
+            findViewById<TextView>(R.id.tvWeatherLabel)?.text = if (originalWeatherLabel.isNotBlank()) originalWeatherLabel else weatherCondCode
+            findViewById<Button>(R.id.btnAdd)?.text = getString(R.string.plan_trip)
+            if (isUserCurrentlyHere) {
+                findViewById<TextView>(R.id.tvOverviewDistance)?.text = getString(R.string.you_are_here)
+            }
+
+            restoreExploreCardsToOriginal()
             return
         }
 
         val langOption = LocaleHelper.SUPPORTED_LANGUAGES.find { it.code == targetLang }
         val nativeName = langOption?.nativeName ?: targetLang.uppercase()
 
-        // 1. Instant disk cache lookup
-        val cached = TranslationHelper.getCachedTranslation(this, originalWikiHtml, targetLang)
-        if (!cached.isNullOrBlank()) {
-            tvOverview.text = Html.fromHtml(cached, Html.FROM_HTML_MODE_COMPACT)
-            tvLabel?.text = "$nativeName • ${getString(R.string.show_original)}"
-            pbTranslating?.visibility = View.GONE
-            return
-        }
-
-        // 2. Asynchronously translate via Google Translate API
+        // 1. Asynchronously translate via Google Translate API
         pbTranslating?.visibility = View.VISIBLE
         tvLabel?.text = getString(R.string.translating)
 
         lifecycleScope.launch {
-            val result = TranslationHelper.translateText(
-                context = this@DestinationDetailsActivity,
-                text = originalWikiHtml,
-                targetLang = targetLang
-            )
+            // Overview description
+            if (originalWikiHtml.isNotBlank()) {
+                val cached = TranslationHelper.getCachedTranslation(this@DestinationDetailsActivity, originalWikiHtml, targetLang)
+                if (!cached.isNullOrBlank()) {
+                    tvOverview.text = Html.fromHtml(cached, Html.FROM_HTML_MODE_COMPACT)
+                } else {
+                    val result = TranslationHelper.translateText(this@DestinationDetailsActivity, originalWikiHtml, targetLang)
+                    result.onSuccess { tvOverview.text = Html.fromHtml(it, Html.FROM_HTML_MODE_COMPACT) }
+                }
+            }
+
+            // Travel info advisory
+            if (originalTravelInfo.isNotBlank()) {
+                val res = TranslationHelper.translateText(this@DestinationDetailsActivity, originalTravelInfo, targetLang)
+                res.onSuccess { findViewById<TextView>(R.id.tvTravelInfo)?.text = it }
+            }
+
+            // Destination title & location widget
+            if (originalPlaceName.isNotBlank()) {
+                val res = TranslationHelper.translateText(this@DestinationDetailsActivity, originalPlaceName, targetLang)
+                res.onSuccess { findViewById<TextView>(R.id.tvPlaceName)?.text = it }
+            }
+            if (originalLocationName.isNotBlank()) {
+                val res = TranslationHelper.translateText(this@DestinationDetailsActivity, originalLocationName, targetLang)
+                res.onSuccess { findViewById<TextView>(R.id.tvLocationName)?.text = it }
+            }
+
+            // Section headers & Plan Trip button
+            val aboutRes = TranslationHelper.translateText(this@DestinationDetailsActivity, "About this place", targetLang)
+            aboutRes.onSuccess { findViewById<TextView>(R.id.tvAboutDestinationHeader)?.text = it }
+
+            val planRes = TranslationHelper.translateText(this@DestinationDetailsActivity, "Plan Trip", targetLang)
+            planRes.onSuccess { findViewById<Button>(R.id.btnAdd)?.text = it }
+
+            // Destination Weather widget
+            val condText = if (originalWeatherLabel.isNotBlank()) originalWeatherLabel else weatherCondCode
+            if (condText.isNotBlank()) {
+                val wRes = TranslationHelper.translateText(this@DestinationDetailsActivity, condText, targetLang)
+                wRes.onSuccess { findViewById<TextView>(R.id.tvWeatherLabel)?.text = it }
+            }
+
+            // Translate Explore cards
+            translateExploreCards(targetLang)
+
+            if (isUserCurrentlyHere) {
+                val hereRes = TranslationHelper.translateText(this@DestinationDetailsActivity, "You are here !", targetLang)
+                hereRes.onSuccess {
+                    if (isUserCurrentlyHere) {
+                        findViewById<TextView>(R.id.tvOverviewDistance)?.text = it
+                    }
+                }
+            }
 
             if (currentDisplayLang != targetLang) return@launch
 
             pbTranslating?.visibility = View.GONE
-            result.onSuccess { translatedHtml ->
-                tvOverview.text = Html.fromHtml(translatedHtml, Html.FROM_HTML_MODE_COMPACT)
-                tvLabel?.text = "$nativeName • ${getString(R.string.show_original)}"
-            }.onFailure {
-                tvOverview.text = Html.fromHtml(originalWikiHtml, Html.FROM_HTML_MODE_COMPACT)
-                tvLabel?.text = getString(R.string.translate)
-                Toast.makeText(this@DestinationDetailsActivity, getString(R.string.translation_error), Toast.LENGTH_SHORT).show()
+            tvLabel?.text = "$nativeName • ${getString(R.string.show_original)}"
+        }
+    }
+
+    private fun translateExploreCards(targetLang: String) {
+        val containers = listOf(
+            findViewById<LinearLayout>(R.id.llPlacesContainer),
+            findViewById<LinearLayout>(R.id.llHotelsContainer),
+            findViewById<LinearLayout>(R.id.llRestaurantsContainer)
+        )
+        lifecycleScope.launch {
+            for (container in containers) {
+                if (container == null) continue
+                for (i in 0 until container.childCount) {
+                    val card = container.getChildAt(i)
+                    val tvTitle = card.findViewById<TextView>(R.id.tvExploreItemTitle) ?: continue
+                    val origTitle = tvTitle.tag as? String ?: tvTitle.text.toString().also { tvTitle.tag = it }
+                    if (origTitle.isNotBlank()) {
+                        val trans = TranslationHelper.translateText(this@DestinationDetailsActivity, origTitle, targetLang)
+                        trans.onSuccess { tvTitle.text = it }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun restoreExploreCardsToOriginal() {
+        val containers = listOf(
+            findViewById<LinearLayout>(R.id.llPlacesContainer),
+            findViewById<LinearLayout>(R.id.llHotelsContainer),
+            findViewById<LinearLayout>(R.id.llRestaurantsContainer)
+        )
+        for (container in containers) {
+            if (container == null) continue
+            for (i in 0 until container.childCount) {
+                val card = container.getChildAt(i)
+                val tvTitle = card.findViewById<TextView>(R.id.tvExploreItemTitle) ?: continue
+                val origTitle = tvTitle.tag as? String
+                if (!origTitle.isNullOrBlank()) {
+                    tvTitle.text = origTitle
+                }
             }
         }
     }
@@ -325,6 +434,7 @@ class DestinationDetailsActivity : BaseActivity() {
                 if (location != null) {
                     currentLat = location.latitude
                     currentLng = location.longitude
+                    resolveUserAddress(location)
                     updateDistanceUi()
                 } else {
                     updateDistanceUi()
@@ -345,6 +455,7 @@ class DestinationDetailsActivity : BaseActivity() {
                 if (location != null) {
                     currentLat = location.latitude
                     currentLng = location.longitude
+                    resolveUserAddress(location)
                 }
                 updateDistanceUi()
             }.addOnFailureListener {
@@ -354,6 +465,99 @@ class DestinationDetailsActivity : BaseActivity() {
             e.printStackTrace()
             updateDistanceUi()
         }
+    }
+
+    private fun resolveUserAddress(location: Location) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val geocoder = Geocoder(this@DestinationDetailsActivity, Locale.ENGLISH)
+                @Suppress("DEPRECATION")
+                val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
+                if (!addresses.isNullOrEmpty()) {
+                    val addr = addresses[0]
+                    userCurrentLocality = addr.locality
+                    userCurrentSubLocality = addr.subLocality
+                    userCurrentAdminArea = addr.adminArea
+                    userCurrentFeatureName = addr.featureName
+                    withContext(Dispatchers.Main) {
+                        updateDistanceUi()
+                    }
+                }
+            } catch (e: Exception) {
+                // Geocoder service offline or unavailable
+            }
+        }
+    }
+
+    private fun checkIfUserIsHere(distMeters: Float, distKm: Double): Boolean {
+        // 1. Immediate close proximity to destination coordinates (<= 2.5 km)
+        // This covers specific tourist attractions, monuments, parks, temples, beaches, or resort grounds
+        if (distMeters <= 2500) {
+            return true
+        }
+
+        val destNameLower = destinationName.lowercase().trim()
+        val destLocLower = destinationLocation.lowercase().trim()
+
+        // 2. Known cities proximity check (<= 15 km)
+        val knownCities = listOf(
+            "bengaluru", "bangalore", "mysuru", "mysore", "agra", "delhi", "new delhi",
+            "mumbai", "bombay", "kolkata", "calcutta", "hyderabad", "chennai", "madras",
+            "varanasi", "amritsar", "rishikesh", "haridwar", "darjeeling", "gangtok",
+            "shillong", "cherrapunji", "ooty", "kodaikanal", "coorg", "wayanad", "goa",
+            "panaji", "munnar", "alleppey", "alappuzha", "leh", "ladakh", "manali",
+            "shimla", "jaipur", "udaipur", "jaisalmer", "jodhpur", "hampi", "madurai",
+            "puri", "bhubaneswar", "tirupati", "ayodhya", "ahmedabad", "pune", "kochi",
+            "cochin", "gokarna", "pondicherry", "puducherry", "varkala", "nainital", "kasol"
+        )
+        val isCityDestination = knownCities.any { destNameLower.contains(it) || destLocLower.contains(it) }
+        if (isCityDestination && distKm <= 15.0) {
+            return true
+        }
+
+        // 3. Geocoder locality / sublocality / adminArea match
+        val locality = userCurrentLocality?.lowercase()?.trim() ?: ""
+        val subLocality = userCurrentSubLocality?.lowercase()?.trim() ?: ""
+        val adminArea = userCurrentAdminArea?.lowercase()?.trim() ?: ""
+        val featureName = userCurrentFeatureName?.lowercase()?.trim() ?: ""
+
+        val localityMatch = locality.isNotBlank() && (
+            destNameLower.contains(locality) || locality.contains(destNameLower) ||
+            destLocLower.contains(locality) || locality.contains(destLocLower)
+        )
+        val subLocalityMatch = subLocality.isNotBlank() && (
+            destNameLower.contains(subLocality) || subLocality.contains(destNameLower)
+        )
+        val featureMatch = featureName.isNotBlank() && (
+            destNameLower.contains(featureName) || featureName.contains(destNameLower)
+        )
+        val stateMatch = adminArea.isNotBlank() && (
+            destNameLower.equals(adminArea, ignoreCase = true) || destLocLower.contains(adminArea)
+        )
+
+        // If city/locality matches and user is within metropolitan distance (<= 35 km)
+        if ((localityMatch || subLocalityMatch || featureMatch) && distKm <= 35.0) {
+            return true
+        }
+
+        // If state destination matches and within region (<= 50 km)
+        if (stateMatch && distKm <= 50.0) {
+            return true
+        }
+
+        // 4. Intent passed search query match
+        val query = searchQuery?.lowercase()?.trim() ?: ""
+        if (query.isNotBlank()) {
+            val hereKeywords = listOf("current location", "my location", "here", "near me", "present location")
+            if (hereKeywords.any { query.contains(it) } && distKm <= 30.0) {
+                return true
+            }
+            if (locality.isNotBlank() && query.contains(locality) && distKm <= 35.0) {
+                return true
+            }
+        }
+
+        return false
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -381,11 +585,31 @@ class DestinationDetailsActivity : BaseActivity() {
         if (currentLat != null && currentLng != null && destLat != null && destLng != null && destLat != 0.0 && destLng != 0.0) {
             val res = FloatArray(1)
             Location.distanceBetween(currentLat!!, currentLng!!, destLat!!, destLng!!, res)
-            val distKm = res[0] / 1000
-            tvDist.text = String.format(Locale.US, "%.1f km", distKm)
-            ivLoc?.setImageResource(R.drawable.ic_location)
-            ivLoc?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#E8F5E9"))
+            val distMeters = res[0]
+            val distKm = (distMeters / 1000.0)
+
+            isUserCurrentlyHere = checkIfUserIsHere(distMeters, distKm)
+
+            if (isUserCurrentlyHere) {
+                tvDist.text = getString(R.string.you_are_here)
+                tvDist.setTextColor(Color.parseColor("#2E7D32"))
+                tvDist.textSize = 12.5f
+                ivLoc?.setImageResource(R.drawable.ic_location)
+                ivLoc?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#E8F5E9"))
+                ivLoc?.imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#2E7D32"))
+            } else {
+                tvDist.text = String.format(Locale.US, "%.1f km", distKm)
+                tvDist.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+                tvDist.textSize = 14f
+                ivLoc?.setImageResource(R.drawable.ic_location)
+                ivLoc?.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#E8F5E9"))
+                ivLoc?.imageTintList = null
+            }
         } else {
+            isUserCurrentlyHere = false
+            tvDist.textSize = 14f
+            tvDist.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            ivLoc?.imageTintList = null
             val hasFine = ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
             val hasCoarse = ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
             if (!hasFine && !hasCoarse) {
@@ -488,11 +712,17 @@ class DestinationDetailsActivity : BaseActivity() {
     private fun applyDestinationEntity(entity: DestinationEntity) {
         if (entity.name.isNotBlank() && (destinationName == "Ooty" || destinationName.isBlank())) {
             destinationName = entity.name
+            originalPlaceName = destinationName
             findViewById<TextView>(R.id.tvPlaceName)?.text = destinationName
+        } else if (originalPlaceName.isBlank()) {
+            originalPlaceName = destinationName
         }
         if (entity.location.isNotBlank()) {
             destinationLocation = entity.location
+            originalLocationName = destinationLocation
             findViewById<TextView>(R.id.tvLocationName)?.text = destinationLocation
+        } else if (originalLocationName.isBlank()) {
+            originalLocationName = destinationLocation
         }
         if (entity.budget.isNotBlank()) {
             destinationPrice = entity.budget
@@ -539,33 +769,49 @@ class DestinationDetailsActivity : BaseActivity() {
 
     private suspend fun backgroundSyncData(hasLocalData: Boolean) {
         try {
-            // Check Firestore for any updated details
+            // Check Firestore for any updated details (destinations collection first, then places)
             val db = FirebaseFirestore.getInstance()
-            val doc = db.collection("places").document(destinationId).get().await()
-            if (doc.exists()) {
-                val newDesc = doc.getString("description")
-                if (!newDesc.isNullOrBlank() && (placeDescription == "Loading details..." || !hasLocalData)) {
-                    placeDescription = newDesc
-                    if (!hasLocalData) {
-                        updateWikiDescription(placeDescription)
-                    }
+            var doc = db.collection("destinations").document(destinationId).get().await()
+            if (!doc.exists()) {
+                doc = db.collection("places").document(destinationId).get().await()
+            }
+            if (!doc.exists() && destinationName.isNotBlank()) {
+                val queryByName = db.collection("destinations").whereEqualTo("name", destinationName).get().await()
+                if (!queryByName.isEmpty) {
+                    doc = queryByName.documents[0]
                 }
+            }
+
+            if (doc.exists()) {
+                val newDesc = doc.getString("wikiSummary") ?: doc.getString("description")
+                if (!newDesc.isNullOrBlank()) {
+                    placeDescription = newDesc
+                    updateWikiDescription(placeDescription)
+                }
+
                 val newCat = doc.getString("category")
-                if (!newCat.isNullOrBlank() && placeCategory.isNullOrBlank()) {
+                if (!newCat.isNullOrBlank()) {
                     placeCategory = newCat
                     val badge = findViewById<TextView>(R.id.tvCategoryBadge)
                     badge?.text = placeCategory
                     badge?.visibility = View.VISIBLE
                 }
 
+                val hero = doc.getString("heroImage") ?: doc.getString("coverImage")
                 val imagesRaw = doc.get("images") as? List<*>
-                val imagesList = imagesRaw?.mapNotNull { it as? String }
-                if (!imagesList.isNullOrEmpty() && placeImages.isEmpty()) {
-                    placeImages = imagesList
+                val imagesList = imagesRaw?.mapNotNull { it as? String }?.filter { it.isNotBlank() } ?: emptyList()
+                val bestHero = (hero?.takeIf { it.isNotBlank() } ?: imagesList.firstOrNull()) ?: ""
+
+                if (bestHero.isNotBlank()) {
+                    currentHeroImageSrc = bestHero
                     val ivHero = findViewById<ImageView>(R.id.ivHeroImage)
                     if (ivHero != null) {
-                        ImageUtils.loadDestinationImage(ivHero, placeImages[0])
+                        ImageUtils.loadDestinationImage(ivHero, bestHero)
                     }
+                }
+
+                if (imagesList.isNotEmpty()) {
+                    placeImages = imagesList
                     populateSubImagesGallery()
                 }
 
@@ -575,6 +821,40 @@ class DestinationDetailsActivity : BaseActivity() {
                         destLat = lat
                         destLng = lng
                         updateDistanceUi()
+                    }
+                }
+
+                val ytGuide = doc.getString("youtubeGuidePrompt") ?: doc.getString("youtubeGuideId")
+                if (!ytGuide.isNullOrBlank()) {
+                    youtubeGuideId = ytGuide
+                }
+                val ytShort = doc.getString("youtubeShortPrompt") ?: doc.getString("youtubeShortId")
+                if (!ytShort.isNullOrBlank()) {
+                    youtubeShortId = ytShort
+                }
+
+                // Sync the latest Firestore data into Room DB
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        val roomDao = com.echo.yatra.database.DestinationDatabase.getInstance(applicationContext).destinationDao()
+                        val local = roomDao.getDestinationByIdIgnoreCase(destinationId)
+                            ?: roomDao.getDestinationByName(destinationName)
+                        if (local != null) {
+                            if (bestHero.isNotBlank()) {
+                                local.heroImage = bestHero
+                                local.coverImage = bestHero
+                            }
+                            if (imagesList.isNotEmpty()) {
+                                local.imagesJson = com.google.gson.Gson().toJson(imagesList)
+                            }
+                            if (!newDesc.isNullOrBlank()) local.wikiSummary = newDesc
+                            if (!newCat.isNullOrBlank()) local.category = newCat
+                            if (!ytGuide.isNullOrBlank()) local.youtubeGuideId = ytGuide
+                            if (!ytShort.isNullOrBlank()) local.youtubeShortId = ytShort
+                            roomDao.insert(local)
+                        }
+                    } catch (e: Exception) {
+                        android.util.Log.w("DestinationDetails", "Error updating Room from Firestore: ${e.message}")
                     }
                 }
             }
@@ -708,6 +988,7 @@ class DestinationDetailsActivity : BaseActivity() {
             spotTravel.isNotBlank() -> spotTravel
             else -> "$destinationName offers scenic attractions, comfortable accommodations, and famous dining options."
         }
+        originalTravelInfo = combinedTravel
         findViewById<TextView>(R.id.tvTravelInfo)?.text = combinedTravel
 
         // 5. Merge Nearby Categories: Places, Hotels, Restaurants
@@ -836,16 +1117,12 @@ class DestinationDetailsActivity : BaseActivity() {
             val finalSubtitle = if (isSpotAddition) "★ Spot AI Live • $baseSubtitle" else baseSubtitle
             tvSubtitle.text = finalSubtitle
 
-            if (!mapUrl.isNullOrEmpty()) {
-                itemView.setOnClickListener {
-                    try {
-                        val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse(mapUrl))
-                        startActivity(mapIntent)
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
-                }
+            val actionView = itemView.findViewById<View>(R.id.llExploreAction)
+            val openMapClickListener = View.OnClickListener {
+                openPlaceOnMap(name, address, mapUrl)
             }
+            itemView.setOnClickListener(openMapClickListener)
+            actionView?.setOnClickListener(openMapClickListener)
 
             container.addView(itemView)
         }
@@ -930,6 +1207,7 @@ class DestinationDetailsActivity : BaseActivity() {
         } else {
             "$destinationName offers scenic attractions, comfortable accommodations, and famous dining options. Explore the curated recommendations below."
         }
+        originalTravelInfo = travelInfoText
         findViewById<TextView>(R.id.tvTravelInfo)?.text = travelInfoText
 
         // 6. Nearby Explore Sections (Places, Hotels, Restaurants)
@@ -1092,81 +1370,181 @@ class DestinationDetailsActivity : BaseActivity() {
         val shortPlayerView = findViewById<YouTubePlayerView>(R.id.ytShortPlayer)
         val fullPlayerView = findViewById<YouTubePlayerView>(R.id.ytFullPlayer)
 
-        if (youtubeShortId != null && shortPlayerView != null) {
+        val validShortId = youtubeShortId?.takeIf { it.matches(Regex("^[a-zA-Z0-9_-]{11}$")) }
+        val validGuideId = youtubeGuideId?.takeIf { it.matches(Regex("^[a-zA-Z0-9_-]{11}$")) }
+
+        if (validShortId != null && shortPlayerView != null) {
             lifecycle.addObserver(shortPlayerView)
             shortPlayerView.addYouTubePlayerListener(object : AbstractYouTubePlayerListener() {
                 override fun onReady(youTubePlayer: YouTubePlayer) {
-                    youTubePlayer.cueVideo(youtubeShortId!!, 0f)
+                    youTubePlayer.cueVideo(validShortId, 0f)
                 }
             })
         }
 
-        if (youtubeGuideId != null && fullPlayerView != null) {
+        if (validGuideId != null && fullPlayerView != null) {
             lifecycle.addObserver(fullPlayerView)
             fullPlayerView.addYouTubePlayerListener(object : AbstractYouTubePlayerListener() {
                 override fun onReady(youTubePlayer: YouTubePlayer) {
-                    youTubePlayer.cueVideo(youtubeGuideId!!, 0f)
+                    youTubePlayer.cueVideo(validGuideId, 0f)
                 }
             })
         }
     }
 
-    private fun openYouTubeShort(shortId: String?, queryFallback: String) {
-        if (!shortId.isNullOrEmpty()) {
-            val shortsUri = Uri.parse("https://www.youtube.com/shorts/$shortId")
-            val appIntent = Intent(Intent.ACTION_VIEW, shortsUri).apply {
-                setPackage("com.google.android.youtube")
-            }
+    private fun openPlaceOnMap(name: String, address: String?, explicitMapUrl: String?) {
+        // 1. If explicit valid Google Maps URL or http URL is given, try opening it
+        if (!explicitMapUrl.isNullOrBlank() && explicitMapUrl.startsWith("http")) {
             try {
-                startActivity(appIntent)
+                // Try Google Maps app first
+                val mapIntent = Intent(Intent.ACTION_VIEW, Uri.parse(explicitMapUrl)).apply {
+                    setPackage("com.google.android.apps.maps")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(mapIntent)
                 return
             } catch (e: Exception) {
                 try {
-                    val webIntent = Intent(Intent.ACTION_VIEW, shortsUri)
-                    startActivity(webIntent)
+                    // Fall back to any browser or map app
+                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(explicitMapUrl)).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    startActivity(browserIntent)
                     return
                 } catch (ex: Exception) {
-                    ex.printStackTrace()
+                    // Fall back to geo search below
                 }
             }
         }
 
-        val encodedQuery = Uri.encode("$queryFallback shorts")
-        val searchUri = Uri.parse("https://www.youtube.com/results?search_query=$encodedQuery")
+        // 2. Build precise location query for Google Maps
+        val placeTarget = when {
+            !address.isNullOrBlank() && !address.equals(name, ignoreCase = true) -> "$name, $address"
+            destinationName.isNotBlank() && !destinationName.equals(name, ignoreCase = true) -> "$name, $destinationName"
+            destinationLocation.isNotBlank() && !destinationLocation.equals(name, ignoreCase = true) -> "$name, $destinationLocation"
+            else -> name
+        }
+
+        val encodedQuery = Uri.encode(placeTarget.trim())
+        val geoUri = Uri.parse("geo:0,0?q=$encodedQuery")
+        val googleMapsWebUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=$encodedQuery")
+
+        // First try Google Maps app directly via geo: URI
         try {
-            val searchIntent = Intent(Intent.ACTION_VIEW, searchUri)
-            startActivity(searchIntent)
+            val appMapIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
+                setPackage("com.google.android.apps.maps")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(appMapIntent)
+            return
         } catch (e: Exception) {
-            e.printStackTrace()
+            // Google Maps app not installed or could not handle geo scheme
+        }
+
+        // Second try opening geo scheme with any installed map provider
+        try {
+            val genericMapIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(genericMapIntent)
+            return
+        } catch (e: Exception) {
+            // No native map handler
+        }
+
+        // Final fallback: open standard Google Maps in web browser
+        try {
+            val webIntent = Intent(Intent.ACTION_VIEW, googleMapsWebUri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(webIntent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not open map for $name", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun openYouTubeGuide(guideId: String?, queryFallback: String) {
-        if (!guideId.isNullOrEmpty()) {
-            val appUri = Uri.parse("vnd.youtube:$guideId")
-            val webUri = Uri.parse("https://www.youtube.com/watch?v=$guideId")
-            val appIntent = Intent(Intent.ACTION_VIEW, appUri)
-            try {
-                startActivity(appIntent)
-                return
-            } catch (e: Exception) {
-                try {
-                    val webIntent = Intent(Intent.ACTION_VIEW, webUri)
-                    startActivity(webIntent)
-                    return
-                } catch (ex: Exception) {
-                    ex.printStackTrace()
-                }
+    private fun isDummyOrSyntheticId(id: String?): Boolean {
+        if (id.isNullOrBlank()) return true
+        val trimmed = id.trim()
+        if (trimmed.contains(" ")) return true
+        if (trimmed == "Vu1gpNhbpUk" || trimmed == "C2KA9W9VuJk" ||
+            trimmed == "x8p_w0s8e9A" || trimmed == "d8f7s6d5f4g" ||
+            trimmed == "YnIffvXWq9E" || trimmed == "e0k6sE3Mv3Q" ||
+            trimmed == "3zQ9v7_v2s8" || trimmed == "eK0v5j4L5bU" ||
+            trimmed == "NBvPQcYXhHE" || trimmed == "jcdV1xxHxvg" ||
+            trimmed == "jQoUf_jE2Y8" || trimmed == "qK9w6X8u9nA" ||
+            trimmed == "WNiD8jddhiI" || trimmed == "vjhnX471uvY" ||
+            trimmed == "vYd3gN7F_oM" || trimmed == "kM0v9L8v7wA") {
+            return true
+        }
+        if (trimmed.endsWith("L9v8k7j6hA") || trimmed.endsWith("8s7d6f5g4h")) {
+            return true
+        }
+        if (trimmed.matches(Regex("^[a-z][0-9][a-z][0-9][a-z][0-9].*"))) {
+            return true
+        }
+        return false
+    }
+
+    private fun openYouTubeShort(shortIdOrPrompt: String?, destination: String) {
+        val targetDest = destination.ifBlank { destinationName }.ifBlank { "India" }.trim()
+        val query = when {
+            !shortIdOrPrompt.isNullOrBlank() && !isDummyOrSyntheticId(shortIdOrPrompt) && shortIdOrPrompt.contains(" ") -> {
+                shortIdOrPrompt.trim()
             }
+            else -> "$targetDest travel shorts"
+        }
+        launchYouTubeSearch(query)
+    }
+
+    private fun openYouTubeGuide(guideIdOrPrompt: String?, destination: String) {
+        val targetDest = destination.ifBlank { destinationName }.ifBlank { "India" }.trim()
+        val query = when {
+            !guideIdOrPrompt.isNullOrBlank() && !isDummyOrSyntheticId(guideIdOrPrompt) && guideIdOrPrompt.contains(" ") -> {
+                guideIdOrPrompt.trim()
+            }
+            else -> "$targetDest travel guide"
+        }
+        launchYouTubeSearch(query)
+    }
+
+    private fun launchYouTubeSearch(query: String) {
+        val encodedQuery = Uri.encode(query.trim())
+        val searchWebUri = Uri.parse("https://www.youtube.com/results?search_query=$encodedQuery")
+
+        // 1. First try launching YouTube application directly with search query
+        try {
+            val appIntent = Intent(Intent.ACTION_VIEW, searchWebUri).apply {
+                setPackage("com.google.android.youtube")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(appIntent)
+            return
+        } catch (e: Exception) {
+            // YouTube app not installed or unavailable
         }
 
-        val encodedQuery = Uri.encode("$queryFallback trip guide travel vlog")
-        val searchUri = Uri.parse("https://www.youtube.com/results?search_query=$encodedQuery")
+        // 2. Try generic ACTION_SEARCH for YouTube
         try {
-            val searchIntent = Intent(Intent.ACTION_VIEW, searchUri)
+            val searchIntent = Intent(Intent.ACTION_SEARCH).apply {
+                setPackage("com.google.android.youtube")
+                putExtra("query", query.trim())
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
             startActivity(searchIntent)
+            return
         } catch (e: Exception) {
-            e.printStackTrace()
+            // ignore
+        }
+
+        // 3. Fall back to web browser
+        try {
+            val webIntent = Intent(Intent.ACTION_VIEW, searchWebUri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(webIntent)
+        } catch (e: Exception) {
+            Toast.makeText(this, "Could not open YouTube for: $query", Toast.LENGTH_SHORT).show()
         }
     }
 

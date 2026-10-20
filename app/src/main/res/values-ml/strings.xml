@@ -30,6 +30,7 @@
     <string name="new_password_hint">പുതിയ പാസ്‌വേഡ്</string>
     <string name="already_have_account">ഇതിനകം അക്കൗണ്ട് ഉണ്ടോ? ലോഗിൻ ചെയ്യുക</string>
     <string name="remember_me">ഓർത്തു വെക്കുക</string>
+    <string name="show_password">പാസ്‌വേഡ് കാണിക്കുക</string>
     <string name="spot_ai">സ്പോട്ട് AI</string>
     <string name="back_desc">തിരികെ</string>
     <string name="nexus_ai">നെക്സസ് AI</string>
@@ -104,6 +105,7 @@
     <string name="add_quick_note_hint">ഒരു ദ്രുത കുറിപ്പ് ചേർക്കുക...</string>
     <string name="journey_insights">യാത്രാ ഉൾക്കാഴ്ചകൾ</string>
     <string name="distance">ദൂരം</string>
+    <string name="you_are_here">നിങ്ങൾ ഇവിടെയുണ്ട് !</string>
     <string name="locating">കണ്ടെത്തുന്നു...</string>
     <string name="traffic">ട്രാഫിക്</string>
     <string name="smooth_flow">തടസ്സമില്ലാത്ത യാത്ര</string>
@@ -238,6 +240,7 @@
     <string name="journey_title_hint">യാത്രാ തലക്കെട്ട്...</string>
     <string name="today_prefix">📅 ഇന്ന്</string>
     <string name="destination_journal_hint">📍 സ്ഥലം...</string>
+    <string name="checklist_item_hint">ചെക്ക്‌ലിസ്റ്റ് ഇനം...</string>
 
     <!-- Gallery -->
     <string name="trip_gallery">യാത്രാ ഗാലറി</string>

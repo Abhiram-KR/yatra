@@ -33,7 +33,10 @@ data class TravelHistoryItem(
     val noteTitle: String = "",
     val noteContent: String = "",
     val checklist: List<String> = emptyList(),
-    val createdAt: Timestamp? = null
+    val createdAt: Timestamp? = null,
+    var startDate: String = "",
+    var endDate: String = "",
+    val isLocal: Boolean = false
 )
 
 class HistoryActivity : BaseActivity() {
@@ -88,6 +91,8 @@ class HistoryActivity : BaseActivity() {
         loadAllHistory()
     }
 
+    private var historyLoadJob: kotlinx.coroutines.Job? = null
+
     override fun onResume() {
         super.onResume()
         loadAllHistory()
@@ -138,9 +143,36 @@ class HistoryActivity : BaseActivity() {
 
         // Vertical Travel History (Trip Plans & Notes)
         rvHistory.layoutManager = LinearLayoutManager(this)
-        tripAdapter = TravelHistoryAdapter(tripHistoryList) { itemToDelete ->
-            confirmDelete(itemToDelete)
-        }
+        tripAdapter = TravelHistoryAdapter(
+            list = tripHistoryList,
+            onDeleteClick = { itemToDelete ->
+                confirmDelete(itemToDelete)
+            },
+            onReminderClick = { item ->
+                val reminderTrip = PlannedTripReminder(
+                    id = item.id,
+                    destination = item.destination,
+                    startDate = item.startDate,
+                    endDate = item.endDate,
+                    noteTitle = item.noteTitle,
+                    noteContent = item.noteContent,
+                    checklist = item.checklist,
+                    isLocal = item.isLocal
+                )
+                TravelReminderManager.showReminderDialog(
+                    activity = this,
+                    trip = reminderTrip,
+                    onTripUpdated = { updated ->
+                        item.startDate = updated.startDate
+                        item.endDate = updated.endDate
+                        loadAllHistory()
+                    },
+                    onTripCancelled = {
+                        loadAllHistory()
+                    }
+                )
+            }
+        )
         rvHistory.adapter = tripAdapter
     }
 
@@ -214,7 +246,8 @@ class HistoryActivity : BaseActivity() {
         val user = FirebaseAuth.getInstance().currentUser
         val userId = user?.uid ?: "guest_user"
 
-        lifecycleScope.launch {
+        historyLoadJob?.cancel()
+        historyLoadJob = lifecycleScope.launch {
             pinnedList.clear()
             tripHistoryList.clear()
 
@@ -231,19 +264,22 @@ class HistoryActivity : BaseActivity() {
                         val type = doc.getString("type") ?: ""
 
                         if (isPinned || type == "pinned") {
-                            val imgRes = (doc.getLong("imageRes") ?: 0L).toInt()
-                            val item = PinnedDestination(
-                                id = doc.id,
-                                destination = doc.getString("destination") ?: "",
-                                location = doc.getString("location") ?: "India",
-                                imageUrl = doc.getString("imageUrl") ?: "",
-                                imageRes = imgRes,
-                                rating = doc.getString("rating") ?: "★ 4.5",
-                                price = doc.getString("price") ?: "Rs. 15,000",
-                                destinationId = doc.getString("destinationId") ?: "",
-                                createdAt = doc.getTimestamp("createdAt")
-                            )
-                            pinnedList.add(item)
+                            val dest = doc.getString("destination")?.trim() ?: ""
+                            if (dest.isNotEmpty() && pinnedList.none { it.destination.equals(dest, ignoreCase = true) }) {
+                                val imgRes = (doc.getLong("imageRes") ?: 0L).toInt()
+                                val item = PinnedDestination(
+                                    id = doc.id,
+                                    destination = dest,
+                                    location = doc.getString("location") ?: "India",
+                                    imageUrl = doc.getString("imageUrl") ?: "",
+                                    imageRes = imgRes,
+                                    rating = doc.getString("rating") ?: "★ 4.5",
+                                    price = doc.getString("price") ?: "Rs. 15,000",
+                                    destinationId = doc.getString("destinationId") ?: "",
+                                    createdAt = doc.getTimestamp("createdAt")
+                                )
+                                pinnedList.add(item)
+                            }
                         } else {
                             val item = TravelHistoryItem(
                                 id = doc.id,
@@ -251,7 +287,10 @@ class HistoryActivity : BaseActivity() {
                                 noteTitle = doc.getString("noteTitle") ?: "",
                                 noteContent = doc.getString("noteContent") ?: "",
                                 checklist = (doc.get("checklist") as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList(),
-                                createdAt = doc.getTimestamp("createdAt")
+                                createdAt = doc.getTimestamp("createdAt"),
+                                startDate = doc.getString("startDate") ?: "",
+                                endDate = doc.getString("endDate") ?: "",
+                                isLocal = false
                             )
                             tripHistoryList.add(item)
                         }
@@ -279,7 +318,10 @@ class HistoryActivity : BaseActivity() {
                                 noteTitle = doc.getString("noteTitle") ?: "Trip Plan to $dest ($range)",
                                 noteContent = doc.getString("noteContent") ?: "Schedule: $range",
                                 checklist = (doc.get("checklist") as? List<*>)?.mapNotNull { it?.toString() } ?: listOf("Tickets", "ID Cards", "Travel Essentials"),
-                                createdAt = doc.getTimestamp("createdAt")
+                                createdAt = doc.getTimestamp("createdAt"),
+                                startDate = start,
+                                endDate = end,
+                                isLocal = false
                             )
                             tripHistoryList.add(item)
                         }
@@ -301,6 +343,8 @@ class HistoryActivity : BaseActivity() {
                         val dest = obj.get("destination")?.asString ?: ""
                         val title = obj.get("noteTitle")?.asString ?: ""
                         val content = obj.get("noteContent")?.asString ?: ""
+                        val sDate = obj.get("startDate")?.asString ?: ""
+                        val eDate = obj.get("endDate")?.asString ?: ""
                         val millis = obj.get("createdAtMillis")?.asLong ?: System.currentTimeMillis()
                         val clList = mutableListOf<String>()
                         obj.getAsJsonArray("checklist")?.forEach { clList.add(it.asString) }
@@ -313,10 +357,38 @@ class HistoryActivity : BaseActivity() {
                                     noteTitle = title,
                                     noteContent = content,
                                     checklist = clList,
-                                    createdAt = Timestamp(Date(millis))
+                                    createdAt = Timestamp(Date(millis)),
+                                    startDate = sDate,
+                                    endDate = eDate,
+                                    isLocal = true
                                 )
                             )
                         }
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+
+            // 4. Also merge any locally pinned places from SharedPreferences cache
+            try {
+                val pinnedSet = getSharedPreferences("yatra_pinned_prefs", android.content.Context.MODE_PRIVATE)
+                    .getStringSet("pinned_destinations_set", emptySet()) ?: emptySet()
+                for (placeName in pinnedSet) {
+                    if (placeName.isNotBlank() && pinnedList.none { it.destination.equals(placeName, ignoreCase = true) }) {
+                        val entity = com.echo.yatra.database.DestinationRepository.getDestination(this@HistoryActivity, null, placeName)
+                        val item = PinnedDestination(
+                            id = "local_pinned_${placeName.trim().lowercase()}",
+                            destination = entity?.name ?: placeName.replaceFirstChar { it.uppercase() },
+                            location = entity?.location ?: "India",
+                            imageUrl = entity?.heroImage ?: entity?.coverImage ?: "",
+                            imageRes = 0,
+                            rating = entity?.rating ?: "★ 4.5",
+                            price = entity?.budget ?: "Rs. 15,000",
+                            destinationId = entity?.id ?: "",
+                            createdAt = Timestamp.now()
+                        )
+                        pinnedList.add(item)
                     }
                 }
             } catch (e: Exception) {
@@ -336,8 +408,8 @@ class HistoryActivity : BaseActivity() {
         tvPinnedCount.text = pinnedList.size.toString()
         tvTripsCount.text = tripHistoryList.size.toString()
 
-        tabPinned.text = "📌 Pinned ()"
-        tabTrips.text = "🧳 Trip Plans ()"
+        tabPinned.text = "📌 Pinned (${pinnedList.size})"
+        tabTrips.text = "🧳 Trip Plans (${tripHistoryList.size})"
 
         val isOverallEmpty = pinnedList.isEmpty() && tripHistoryList.isEmpty()
         val swipeRefresh = findViewById<androidx.swiperefreshlayout.widget.SwipeRefreshLayout>(R.id.swipeRefreshHistory)
@@ -376,16 +448,16 @@ class HistoryActivity : BaseActivity() {
     private fun confirmUnpin(item: PinnedDestination) {
         AlertDialog.Builder(this)
             .setTitle("Unpin Location")
-            .setMessage("Do you want to unpin '' from your travel history?")
+            .setMessage("Do you want to unpin '${item.destination}' from your travel history?")
             .setPositiveButton("Unpin") { _, _ ->
-                PinnedLocationManager.unpin(this, item.destination) {
-                    val index = pinnedList.indexOf(item)
-                    if (index != -1) {
-                        pinnedList.removeAt(index)
-                        pinnedAdapter.notifyItemRemoved(index)
-                        updateUi()
-                        Toast.makeText(this, "Unpinned ", Toast.LENGTH_SHORT).show()
+                PinnedLocationManager.unpin(this, item.destination, item.id) {
+                    pinnedList.removeAll {
+                        it.destination.equals(item.destination, ignoreCase = true) ||
+                        (item.id.isNotBlank() && it.id == item.id)
                     }
+                    pinnedAdapter.notifyDataSetChanged()
+                    updateUi()
+                    Toast.makeText(this, "Unpinned ${item.destination}", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Cancel", null)
@@ -404,18 +476,129 @@ class HistoryActivity : BaseActivity() {
     }
 
     private fun deleteItem(item: TravelHistoryItem) {
-        lifecycleScope.launch {
+        deleteHistoryRecord(this, item.id, item.destination, item.noteTitle) {
+            val toRemove = tripHistoryList.filter {
+                (item.id.isNotBlank() && it.id == item.id) ||
+                (it.destination.trim().equals(item.destination.trim(), ignoreCase = true) &&
+                 (item.noteTitle.isBlank() || it.noteTitle.isBlank() || it.noteTitle.trim().equals(item.noteTitle.trim(), ignoreCase = true)))
+            }
+            tripHistoryList.removeAll(toRemove)
+            tripAdapter.notifyDataSetChanged()
+            updateUi()
+            Toast.makeText(this@HistoryActivity, "Deleted from history", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    companion object {
+        fun deleteHistoryRecord(
+            context: android.content.Context,
+            id: String,
+            destination: String,
+            noteTitle: String = "",
+            onComplete: (() -> Unit)? = null
+        ) {
+            // 1. Remove from local persistent cache immediately
             try {
-                db.collection("travel_history").document(item.id).delete().await()
-                val index = tripHistoryList.indexOf(item)
-                if (index != -1) {
-                    tripHistoryList.removeAt(index)
-                    tripAdapter.notifyItemRemoved(index)
-                    updateUi()
-                    Toast.makeText(this@HistoryActivity, "Deleted from history", Toast.LENGTH_SHORT).show()
+                val sp = context.getSharedPreferences("yatra_travel_history_cache", android.content.Context.MODE_PRIVATE)
+                val json = sp.getString("cached_trips", "[]") ?: "[]"
+                val array = com.google.gson.JsonParser.parseString(json).asJsonArray
+                val newArray = com.google.gson.JsonArray()
+
+                for (elem in array) {
+                    if (elem.isJsonObject) {
+                        val obj = elem.asJsonObject
+                        val cachedId = obj.get("id")?.asString ?: ""
+                        val cachedDest = obj.get("destination")?.asString ?: ""
+                        val cachedTitle = obj.get("noteTitle")?.asString ?: ""
+
+                        val idMatches = id.isNotBlank() && cachedId == id
+                        val destMatches = destination.isNotBlank() && cachedDest.trim().equals(destination.trim(), ignoreCase = true)
+                        val titleMatches = noteTitle.isBlank() || cachedTitle.isBlank() || cachedTitle.trim().equals(noteTitle.trim(), ignoreCase = true)
+
+                        if (idMatches || (destMatches && titleMatches)) {
+                            // Skip item (delete)
+                        } else {
+                            newArray.add(elem)
+                        }
+                    } else {
+                        newArray.add(elem)
+                    }
                 }
+                sp.edit().putString("cached_trips", newArray.toString()).apply()
             } catch (e: Exception) {
-                Toast.makeText(this@HistoryActivity, "Delete failed: ", Toast.LENGTH_SHORT).show()
+                e.printStackTrace()
+            }
+
+            // 2. Remove from Firestore collections (travel_history & trips)
+            val user = FirebaseAuth.getInstance().currentUser
+            val userId = user?.uid ?: "guest_user"
+            val db = FirebaseFirestore.getInstance()
+
+            if (user != null) {
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    try {
+                        // A. Delete by exact id if not local
+                        if (id.isNotBlank() && !id.startsWith("local_")) {
+                            try { db.collection("travel_history").document(id).delete().await() } catch (_: Exception) {}
+                            try { db.collection("trips").document(id).delete().await() } catch (_: Exception) {}
+                        }
+
+                        // B. Clean up any matching documents in travel_history for this user
+                        val histDocs = db.collection("travel_history")
+                            .whereEqualTo("userId", userId)
+                            .get()
+                            .await()
+
+                        for (doc in histDocs.documents) {
+                            val isPinned = doc.getBoolean("isPinned") ?: false
+                            val type = doc.getString("type") ?: ""
+                            if (isPinned || type == "pinned") {
+                                if (doc.id == id) {
+                                    try { doc.reference.delete().await() } catch (_: Exception) {}
+                                }
+                                continue
+                            }
+
+                            val docDest = doc.getString("destination")?.trim() ?: ""
+                            val docTitle = doc.getString("noteTitle")?.trim() ?: ""
+
+                            val idMatches = id.isNotBlank() && doc.id == id
+                            val destMatches = destination.isNotBlank() && docDest.equals(destination.trim(), ignoreCase = true)
+                            val titleMatches = noteTitle.isBlank() || docTitle.isBlank() || docTitle.equals(noteTitle.trim(), ignoreCase = true)
+
+                            if (idMatches || (destMatches && titleMatches)) {
+                                try { doc.reference.delete().await() } catch (_: Exception) {}
+                            }
+                        }
+
+                        // C. Clean up any matching documents in trips collection for this user
+                        val tripsDocs = db.collection("trips")
+                            .whereEqualTo("userId", userId)
+                            .get()
+                            .await()
+
+                        for (doc in tripsDocs.documents) {
+                            val docDest = doc.getString("destination")?.trim() ?: ""
+                            val docTitle = doc.getString("noteTitle")?.trim() ?: ""
+
+                            val idMatches = id.isNotBlank() && doc.id == id
+                            val destMatches = destination.isNotBlank() && docDest.equals(destination.trim(), ignoreCase = true)
+                            val titleMatches = noteTitle.isBlank() || docTitle.isBlank() || docTitle.equals(noteTitle.trim(), ignoreCase = true)
+
+                            if (idMatches || (destMatches && titleMatches)) {
+                                try { doc.reference.delete().await() } catch (_: Exception) {}
+                            }
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    }
+
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        onComplete?.invoke()
+                    }
+                }
+            } else {
+                onComplete?.invoke()
             }
         }
     }
@@ -481,7 +664,8 @@ class HistoryActivity : BaseActivity() {
     // ──────────────────────────────────────────────────────────────────────────
     class TravelHistoryAdapter(
         private val list: List<TravelHistoryItem>,
-        private val onDeleteClick: (TravelHistoryItem) -> Unit
+        private val onDeleteClick: (TravelHistoryItem) -> Unit,
+        private val onReminderClick: (TravelHistoryItem) -> Unit
     ) : RecyclerView.Adapter<TravelHistoryAdapter.ViewHolder>() {
 
         class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -490,6 +674,7 @@ class HistoryActivity : BaseActivity() {
             val tvContent: TextView = view.findViewById(R.id.tvContent)
             val tvChecklist: TextView = view.findViewById(R.id.tvChecklist)
             val tvDate: TextView = view.findViewById(R.id.tvDate)
+            val btnReminder: ImageView = view.findViewById(R.id.btnReminder)
             val btnDelete: ImageView = view.findViewById(R.id.btnDelete)
         }
 
@@ -522,7 +707,11 @@ class HistoryActivity : BaseActivity() {
             val dateStr = item.createdAt?.toDate()?.let {
                 SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault()).format(it)
             } ?: "Recent"
-            holder.tvDate.text = "Saved: "
+            holder.tvDate.text = "Saved: $dateStr"
+
+            holder.btnReminder.setOnClickListener {
+                onReminderClick(item)
+            }
 
             holder.btnDelete.setOnClickListener {
                 onDeleteClick(item)
@@ -531,6 +720,7 @@ class HistoryActivity : BaseActivity() {
             holder.itemView.setOnClickListener {
                 val context = holder.itemView.context
                 val intent = Intent(context, TravelHistoryDetailActivity::class.java).apply {
+                    putExtra("TRIP_ID", item.id)
                     putExtra("DESTINATION", destName)
                     putExtra("TITLE", item.noteTitle)
                     putExtra("CONTENT", item.noteContent)

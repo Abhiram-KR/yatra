@@ -122,16 +122,20 @@ class JournalEditorActivity : BaseActivity() {
                 blockImagePicker.launch("image/*")
             },
             onLocationClick = { pos ->
-                // Also handles URL links if it's a TEXT block
-                if (blocks[pos].type == BlockType.TEXT) {
-                    showLinkDialog(pos)
-                } else {
-                    showLocationDialog(pos)
+                if (pos in blocks.indices) {
+                    if (blocks[pos].type == BlockType.TEXT) {
+                        showLinkDialog(pos)
+                    } else {
+                        showLocationDialog(pos)
+                    }
                 }
             },
             onDeleteBlock = { pos ->
-                blocks.removeAt(pos)
-                adapter.notifyItemRemoved(pos)
+                if (pos in blocks.indices) {
+                    blocks.removeAt(pos)
+                    adapter.notifyItemRemoved(pos)
+                    adapter.notifyItemRangeChanged(pos, blocks.size - pos)
+                }
             }
         )
         rvBlocks.layoutManager = LinearLayoutManager(this)

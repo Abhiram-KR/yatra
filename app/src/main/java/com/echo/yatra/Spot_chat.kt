@@ -52,6 +52,8 @@ class Spot_chat : BaseActivity() {
     private lateinit var btnBack: ImageButton
     private lateinit var tvStatus: TextView
     private lateinit var btnLocationSecure: ImageButton
+    private lateinit var btnTranslateChat: ImageButton
+    private var currentChatLang: String = "en"
     private lateinit var hsvQuickChips: HorizontalScrollView
     private lateinit var llQuickChips: LinearLayout
     private val LOCATION_PERMISSION_REQUEST_CODE = 2001
@@ -86,17 +88,22 @@ class Spot_chat : BaseActivity() {
             val toggleResult = SpotModeManager.toggleManualModeWithResult(this)
             applySpotTheme()
             if (toggleResult.couldNotSwitchOnlineDueToNoInternet) {
-                Toast.makeText(this, "No internet. Spot stays in Offline Mode ⚡", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "No internet. Spot stays in Offline Mode", Toast.LENGTH_SHORT).show()
             } else if (toggleResult.isOffline) {
-                Toast.makeText(this, "Switched to Spot Offline ⚡", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Switched to Spot Offline", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "Switched to Spot Online 🌐", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Switched to Spot Online", Toast.LENGTH_SHORT).show()
             }
         }
         val btnHistory: ImageButton = findViewById(R.id.btnHistory)
         
         btnHistory.setOnClickListener {
             startActivity(Intent(this, SpotChatHistoryActivity::class.java))
+        }
+
+        btnTranslateChat = findViewById(R.id.btnTranslateChat)
+        btnTranslateChat.setOnClickListener {
+            showChatLanguageSelectionDialog()
         }
 
         fullScreenPreview = findViewById(R.id.fullScreenPreview)
@@ -184,34 +191,41 @@ class Spot_chat : BaseActivity() {
 
     private fun handleSaveChat(message: Message, isSaved: Boolean) {
         val user = auth.currentUser
-        if (user == null) {
-            Toast.makeText(this@Spot_chat, "Please log in to save chats", Toast.LENGTH_SHORT).show()
-            message.isSaved = !isSaved
-            adapter.notifyDataSetChanged()
-            return
-        }
+        val userId = user?.uid ?: getGuestUserId()
 
         val db = FirebaseFirestore.getInstance()
-        val destination = intent.getStringExtra("DESTINATION_NAME") ?: message.destination
+        val destination = intent.getStringExtra("DESTINATION_NAME")
+            ?: message.destination
+            ?: OfflineSpotEngine.activeDestinationName
+            ?: "Travel Guide"
 
         if (isSaved) {
+            val docRef = db.collection("spot_ai_chats").document()
+            val generatedId = docRef.id
+            message.chatId = generatedId
+            message.isSaved = true
+
+            val now = System.currentTimeMillis()
+            val isOffline = SpotModeManager.isOfflineMode(this)
             val chatData = hashMapOf(
-                "userId" to user.uid,
-                "destination" to destination,
+                "userId" to userId,
+                "destination" to (destination ?: "Travel Guide"),
                 "userMessage" to (message.userMessage ?: "Hello SPOT"),
                 "spotResponse" to message.text,
+                "mode" to (if (isOffline) "offline" else "online"),
+                "timestampMs" to now,
                 "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
             )
 
-            db.collection("spot_ai_chats")
-                .add(chatData)
-                .addOnSuccessListener { documentReference ->
-                    message.chatId = documentReference.id
-                    Toast.makeText(this@Spot_chat, "Chat saved", Toast.LENGTH_SHORT).show()
+            docRef.set(chatData)
+                .addOnSuccessListener {
+                    Toast.makeText(this@Spot_chat, "Chat saved to history", Toast.LENGTH_SHORT).show()
+                    adapter.notifyDataSetChanged()
                 }
                 .addOnFailureListener { e ->
                     e.printStackTrace()
                     message.isSaved = false
+                    message.chatId = null
                     adapter.notifyDataSetChanged()
                     Toast.makeText(this@Spot_chat, "Failed to save: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
                 }
@@ -222,7 +236,9 @@ class Spot_chat : BaseActivity() {
                     .delete()
                     .addOnSuccessListener {
                         message.chatId = null
-                        Toast.makeText(this@Spot_chat, "Chat unsaved", Toast.LENGTH_SHORT).show()
+                        message.isSaved = false
+                        adapter.notifyDataSetChanged()
+                        Toast.makeText(this@Spot_chat, "Chat removed from history", Toast.LENGTH_SHORT).show()
                     }
                     .addOnFailureListener { e ->
                         e.printStackTrace()
@@ -273,13 +289,107 @@ class Spot_chat : BaseActivity() {
         OfflineSpotEngine.clearMemory()
     }
 
+    private fun showChatLanguageSelectionDialog() {
+        val languages = com.echo.yatra.utils.LocaleHelper.SUPPORTED_LANGUAGES
+        val items = languages.map { lang ->
+            if (lang.code == "en") {
+                getString(R.string.original_english)
+            } else {
+                "${lang.nativeName} (${lang.englishName})"
+            }
+        }.toTypedArray()
+
+        val checkedIndex = languages.indexOfFirst { it.code == currentChatLang }.coerceAtLeast(0)
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(getString(R.string.choose_translation_language))
+            .setSingleChoiceItems(items, checkedIndex) { dialog, which ->
+                val selected = languages[which]
+                dialog.dismiss()
+                applyChatLanguage(selected.code, selected.nativeName)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun applyChatLanguage(targetLang: String, nativeName: String) {
+        currentChatLang = targetLang
+        if (targetLang == "en") {
+            for (msg in messageList) {
+                msg.text = msg.originalText
+            }
+            adapter.notifyDataSetChanged()
+            applySpotTheme()
+            etMessage.hint = getString(R.string.ask_spot_hint)
+            refreshQuickChips()
+            Toast.makeText(this, "Restored chat to English", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        Toast.makeText(this, "Translating SPOT to $nativeName...", Toast.LENGTH_SHORT).show()
+
+        lifecycleScope.launch {
+            for (msg in messageList) {
+                if (msg.originalText.isNotBlank()) {
+                    val res = com.echo.yatra.utils.TranslationHelper.translateText(
+                        context = this@Spot_chat,
+                        text = msg.originalText,
+                        targetLang = targetLang
+                    )
+                    res.onSuccess { translated ->
+                        msg.text = translated
+                    }
+                }
+            }
+            adapter.notifyDataSetChanged()
+
+            val isOffline = SpotModeManager.isOfflineMode(this@Spot_chat)
+            val baseStatus = if (isOffline) "Spot Offline • Local Memory" else "Spot Online • Live AI"
+            val statusRes = com.echo.yatra.utils.TranslationHelper.translateText(
+                context = this@Spot_chat,
+                text = baseStatus,
+                targetLang = targetLang
+            )
+            statusRes.onSuccess {
+                tvStatus.text = it
+            }
+
+            val hintRes = com.echo.yatra.utils.TranslationHelper.translateText(
+                context = this@Spot_chat,
+                text = "Ask SPOT anything...",
+                targetLang = targetLang
+            )
+            hintRes.onSuccess { etMessage.hint = it }
+
+            refreshQuickChips()
+        }
+    }
+
     private fun renderQuickChips(chips: List<QuickSuggestionChip>) {
         llQuickChips.removeAllViews()
+        val isOffline = SpotModeManager.isOfflineMode(this)
+        if (!isOffline || chips.isEmpty()) {
+            hsvQuickChips.visibility = View.GONE
+            return
+        }
+        hsvQuickChips.visibility = View.VISIBLE
         val inflater = LayoutInflater.from(this)
         for (chip in chips) {
             val chipView = inflater.inflate(R.layout.item_spot_quick_chip, llQuickChips, false) as TextView
             chipView.text = chip.label
             chipView.setTextColor(Color.parseColor(chip.colorHex))
+
+            if (currentChatLang != "en") {
+                lifecycleScope.launch {
+                    val res = com.echo.yatra.utils.TranslationHelper.translateText(
+                        this@Spot_chat,
+                        chip.label,
+                        currentChatLang
+                    )
+                    res.onSuccess { chipView.text = it }
+                }
+            }
+
             chipView.setOnClickListener {
                 handleUserQuery(chip.query)
             }
@@ -293,6 +403,11 @@ class Spot_chat : BaseActivity() {
     private fun refreshQuickChips(lastQuery: String? = null, lastResponse: String? = null) {
         if (!::llQuickChips.isInitialized) return
         val isOffline = SpotModeManager.isOfflineMode(this)
+        if (!isOffline) {
+            llQuickChips.removeAllViews()
+            hsvQuickChips.visibility = View.GONE
+            return
+        }
         val currentDest = intent.getStringExtra("DESTINATION_NAME") ?: OfflineSpotEngine.activeDestinationName
         val locality = if (!isOffline && SecureLocationManager.isLocationSharingEnabled(this) && SecureLocationManager.hasLocationPermission(this)) {
             SecureLocationManager.getCachedPayload()?.locality
@@ -326,13 +441,13 @@ class Spot_chat : BaseActivity() {
         SecureLocationManager.setLocationSharingEnabled(this, newState)
 
         if (newState) {
-            Toast.makeText(this, "🛡️ Encrypted Location Active (AES-256-GCM)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Encrypted Location Active (AES-256-GCM)", Toast.LENGTH_SHORT).show()
             lifecycleScope.launch {
                 val payload = SecureLocationManager.getSecureLocationPayload(applicationContext)
                 updateLocationButtonUi()
                 refreshQuickChips()
                 if (payload?.locality != null) {
-                    Toast.makeText(this@Spot_chat, "📍 Location locked: ${payload.locality}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@Spot_chat, "Location locked: ${payload.locality}", Toast.LENGTH_SHORT).show()
                 }
             }
         } else {
@@ -347,6 +462,7 @@ class Spot_chat : BaseActivity() {
         val isOffline = SpotModeManager.isOfflineMode(this)
         if (isOffline) {
             btnLocationSecure.visibility = View.GONE
+            tvStatus.text = "Spot Offline • Local Memory"
             return
         }
         btnLocationSecure.visibility = View.VISIBLE
@@ -356,10 +472,11 @@ class Spot_chat : BaseActivity() {
         if (hasPermission && isEnabled) {
             btnLocationSecure.imageTintList = ColorStateList.valueOf(Color.parseColor("#34D399")) // Emerald active
             val cachedLoc = SecureLocationManager.getCachedPayload()?.locality
-            val locLabel = if (!cachedLoc.isNullOrBlank()) " • 📍 $cachedLoc 🛡️" else " • 🛡️ Encrypted Location Active"
-            tvStatus.text = "🌐 Spot Online$locLabel"
+            val locLabel = if (!cachedLoc.isNullOrBlank()) " • $cachedLoc" else " • Location Active"
+            tvStatus.text = "Spot Online$locLabel"
         } else {
             btnLocationSecure.imageTintList = ColorStateList.valueOf(Color.parseColor("#80FFFFFF")) // Dimmed
+            tvStatus.text = "Spot Online • Live AI"
         }
     }
 
@@ -373,7 +490,7 @@ class Spot_chat : BaseActivity() {
             val granted = grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }
             if (granted) {
                 SecureLocationManager.setLocationSharingEnabled(this, true)
-                Toast.makeText(this, "🛡️ Encrypted Location Access Granted (AES-256-GCM)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Encrypted Location Access Granted", Toast.LENGTH_SHORT).show()
                 lifecycleScope.launch {
                     SecureLocationManager.getSecureLocationPayload(applicationContext)
                     updateLocationButtonUi()
@@ -393,7 +510,7 @@ class Spot_chat : BaseActivity() {
         if (isOffline) {
             mainView?.setBackgroundResource(R.drawable.bg_spot_chat_blue)
             btnSend.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2979FF"))
-            tvStatus.text = "⚡ Spot Offline • Local Memory & Suggestions"
+            tvStatus.text = "Spot Offline • Local Memory"
             tvStatus.setTextColor(Color.parseColor("#38BDF8"))
             if (::adapter.isInitialized) {
                 adapter.isOfflineMode = true
@@ -402,7 +519,7 @@ class Spot_chat : BaseActivity() {
         } else {
             mainView?.setBackgroundResource(R.drawable.bg_spot_chat)
             btnSend.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#63D1CC"))
-            tvStatus.text = "🌐 Spot Online • Live Intelligence & Insights"
+            tvStatus.text = "Spot Online • Live AI"
             tvStatus.setTextColor(Color.parseColor("#B3FFFFFF"))
             if (::adapter.isInitialized) {
                 adapter.isOfflineMode = false
@@ -431,7 +548,7 @@ class Spot_chat : BaseActivity() {
         val destination = intent.getStringExtra("DESTINATION_NAME") ?: OfflineSpotEngine.activeDestinationName
 
         if (isOffline) {
-            tvStatus.text = "⚡ SPOT is thinking on-device..."
+            tvStatus.text = "Spot Offline • Thinking..."
             lifecycleScope.launch {
                 val offlineAnswer = OfflineSpotEngine.processQuery(applicationContext, query, destination)
                 val currentPlace = OfflineSpotEngine.activeDestinationName ?: destination
@@ -441,12 +558,12 @@ class Spot_chat : BaseActivity() {
                 addOfflineMessage(query, offlineAnswer, currentPlace)
                 refreshQuickChips(lastQuery = query, lastResponse = offlineAnswer)
                 btnSend.isEnabled = true
-                tvStatus.text = "⚡ Offline SPOT (On-Device Engine)"
+                updateLocationButtonUi()
             }
             return
         }
 
-        tvStatus.text = "SPOT is thinking..."
+        tvStatus.text = "Spot Online • Thinking..."
 
         lifecycleScope.launch {
             try {
@@ -506,17 +623,40 @@ class Spot_chat : BaseActivity() {
                     val body = response.body()
 
                     if (body?.success == true && !body.spotResponse.isNullOrBlank()) {
-                        addMessage(
-                            Message(
-                                text = body.spotResponse,
-                                isSentByMe = false,
-                                type = MessageType.TEXT,
-                                chatId = body.chatId,
-                                destination = destination,
-                                userMessage = query,
-                                isSaved = true
+                        val spotResp = body.spotResponse
+                        if (currentChatLang != "en") {
+                            val trans = com.echo.yatra.utils.TranslationHelper.translateText(
+                                context = this@Spot_chat,
+                                text = spotResp,
+                                targetLang = currentChatLang
                             )
-                        )
+                            val finalResp = trans.getOrDefault(spotResp)
+                            addMessage(
+                                Message(
+                                    text = finalResp,
+                                    isSentByMe = false,
+                                    type = MessageType.TEXT,
+                                    chatId = null,
+                                    destination = destination,
+                                    userMessage = query,
+                                    isSaved = false,
+                                    originalText = spotResp
+                                )
+                            )
+                        } else {
+                            addMessage(
+                                Message(
+                                    text = spotResp,
+                                    isSentByMe = false,
+                                    type = MessageType.TEXT,
+                                    chatId = null,
+                                    destination = destination,
+                                    userMessage = query,
+                                    isSaved = false,
+                                    originalText = spotResp
+                                )
+                            )
+                        }
                         refreshQuickChips(lastQuery = query, lastResponse = body.spotResponse)
                     } else {
                         val offlineAnswer = OfflineSpotEngine.processQuery(applicationContext, query, destination)
@@ -551,55 +691,43 @@ class Spot_chat : BaseActivity() {
                 refreshQuickChips(lastQuery = query, lastResponse = offlineAnswer)
             } finally {
                 btnSend.isEnabled = true
-                val currentOffline = SpotModeManager.isOfflineMode(this@Spot_chat)
-                tvStatus.text = if (currentOffline) "⚡ Offline SPOT (On-Device Engine)" else getString(R.string.travel_companion)
                 updateLocationButtonUi()
             }
         }
     }
 
     private fun addOfflineMessage(query: String, answerText: String, destination: String?) {
-        val message = Message(
-            text = answerText,
-            isSentByMe = false,
-            type = MessageType.TEXT,
-            destination = destination,
-            userMessage = query,
-            isSaved = true
-        )
-        addMessage(message)
-        saveOfflineToHistory(message, query, answerText, destination)
-    }
-
-    private fun saveOfflineToHistory(message: Message, query: String, responseText: String, destination: String?) {
-        val user = auth.currentUser
-        val userId = user?.uid ?: getGuestUserId()
-
-        val db = FirebaseFirestore.getInstance()
-        val docRef = db.collection("spot_ai_chats").document()
-        val generatedId = docRef.id
-
-        message.chatId = generatedId
-        message.isSaved = true
-
-        val now = System.currentTimeMillis()
-        val chatData = hashMapOf(
-            "userId" to userId,
-            "destination" to (destination ?: "Travel Guide"),
-            "userMessage" to query,
-            "spotResponse" to responseText,
-            "mode" to "offline",
-            "timestampMs" to now,
-            "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
-        )
-
-        docRef.set(chatData)
-            .addOnSuccessListener {
-                adapter.notifyDataSetChanged()
+        if (currentChatLang != "en") {
+            lifecycleScope.launch {
+                val res = com.echo.yatra.utils.TranslationHelper.translateText(
+                    context = this@Spot_chat,
+                    text = answerText,
+                    targetLang = currentChatLang
+                )
+                val finalText = res.getOrDefault(answerText)
+                val message = Message(
+                    text = finalText,
+                    isSentByMe = false,
+                    type = MessageType.TEXT,
+                    destination = destination,
+                    userMessage = query,
+                    isSaved = false,
+                    originalText = answerText
+                )
+                addMessage(message)
             }
-            .addOnFailureListener { e ->
-                e.printStackTrace()
-            }
+        } else {
+            val message = Message(
+                text = answerText,
+                isSentByMe = false,
+                type = MessageType.TEXT,
+                destination = destination,
+                userMessage = query,
+                isSaved = false,
+                originalText = answerText
+            )
+            addMessage(message)
+        }
     }
 
     private fun getGuestUserId(): String {

@@ -9,5 +9,7 @@ data class CalendarDayModel(
     var isRangeStart: Boolean = false,
     var isRangeEnd: Boolean = false,
     var isWithinRange: Boolean = false,
-    val isCurrentMonth: Boolean = true
+    val isCurrentMonth: Boolean = true,
+    var isToday: Boolean = false,
+    var isPastDate: Boolean = false
 )

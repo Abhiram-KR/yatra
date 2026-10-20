@@ -12,6 +12,15 @@
         android:layout_gravity="center"
         android:visibility="gone" />
 
+    <!-- Today Square Indicator -->
+    <View
+        android:id="@+id/viewTodaySquare"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_calendar_today_square"
+        android:visibility="gone" />
+
     <!-- Selection Circle -->
     <View
         android:id="@+id/viewSelectionCircle"

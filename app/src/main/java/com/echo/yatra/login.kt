@@ -3,6 +3,8 @@ package com.echo.yatra
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.text.method.HideReturnsTransformationMethod
+import android.text.method.PasswordTransformationMethod
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -23,7 +25,7 @@ class Login : BaseActivity() {
     private lateinit var auth: FirebaseAuth
     private lateinit var etEmail: EditText
     private lateinit var etPassword: EditText
-    private lateinit var cbRemember: CheckBox
+    private lateinit var cbShowPassword: CheckBox
     private lateinit var btnLogin: Button
     private lateinit var btnSignup: Button
     private lateinit var txtForgot: TextView
@@ -75,10 +77,20 @@ class Login : BaseActivity() {
         // Initialize Views
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
-        cbRemember = findViewById(R.id.cbRemember)
+        cbShowPassword = findViewById(R.id.cbShowPassword)
         btnLogin = findViewById(R.id.btnLogin)
         btnSignup = findViewById(R.id.btnSignup)
         txtForgot = findViewById(R.id.txtForgot)
+
+        // Show/Hide Password CheckBox
+        cbShowPassword.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) {
+                etPassword.transformationMethod = HideReturnsTransformationMethod.getInstance()
+            } else {
+                etPassword.transformationMethod = PasswordTransformationMethod.getInstance()
+            }
+            etPassword.setSelection(etPassword.text.length)
+        }
 
         // Google Sign-In Button
         findViewById<Button?>(R.id.btnGoogleSignInAlt)?.setOnClickListener {
@@ -104,7 +116,7 @@ class Login : BaseActivity() {
                             ?.addOnSuccessListener { result ->
                                 Log.d("FIREBASE_TOKEN", result.token ?: "NO TOKEN")
                             }
-                        startActivity(Intent(this, dashboard::class.java))
+                        startActivity(Intent(this, Dashboard::class.java))
                         finish()
                     } else {
                         Toast.makeText(
@@ -141,7 +153,7 @@ class Login : BaseActivity() {
                 if (task.isSuccessful) {
                     Log.d("GoogleSignIn", "signInWithCredential:success")
                     Toast.makeText(this, "Welcome! Signed in with Google.", Toast.LENGTH_SHORT).show()
-                    startActivity(Intent(this, dashboard::class.java))
+                    startActivity(Intent(this, Dashboard::class.java))
                     finish()
                 } else {
                     Log.w("GoogleSignIn", "signInWithCredential:failure", task.exception)

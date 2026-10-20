@@ -5,7 +5,7 @@ import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
-@Database(entities = {DestinationEntity.class}, version = 10, exportSchema = false)
+@Database(entities = {DestinationEntity.class}, version = 12, exportSchema = false)
 public abstract class DestinationDatabase extends RoomDatabase {
 
     public abstract DestinationDao destinationDao();

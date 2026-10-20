@@ -7,7 +7,7 @@ enum class MessageType {
 }
 
 data class Message(
-    val text: String,
+    var text: String,
     val isSentByMe: Boolean,
     val type: MessageType = MessageType.TEXT,
     val timestamp: Long = System.currentTimeMillis(),
@@ -22,5 +22,6 @@ data class Message(
     var chatId: String? = null,
     val destination: String? = null,
     val userMessage: String? = null,
-    var isSaved: Boolean = false
+    var isSaved: Boolean = false,
+    var originalText: String = text
 )

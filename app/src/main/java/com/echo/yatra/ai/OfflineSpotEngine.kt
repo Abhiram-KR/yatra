@@ -539,7 +539,7 @@ Your offline memory contains comprehensive offline guides for top destinations a
         sb.append("  🎟️ Attractions & Entry Fees: 10% (~₹ %,d)\n".format((numBudget * 0.10).toInt()))
         sb.append("  🛡️ Safety Reserve / Buffer: 10% (~₹ %,d)\n\n".format((numBudget * 0.10).toInt()))
 
-        sb.append("💡 *Pro Tip: Use Yatra's Budget Planner to track expenses and top up your Piggy Bank!*")
+        sb.append("💡 *Pro Tip: Use Yatra's Budget Planner to track expenses and top up your savings!*")
         return sb.toString()
     }
 

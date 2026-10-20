@@ -23,44 +23,36 @@
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="68dp"
+            android:layout_height="64dp"
             android:background="@drawable/bg_glass_card"
             android:paddingHorizontal="12dp">
 
             <!-- Back button -->
             <ImageButton
                 android:id="@+id/btnBack"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_glass_action_button"
                 android:src="@android:drawable/ic_menu_revert"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
                 app:tint="@android:color/white"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 android:contentDescription="@string/back_desc" />
 
-            <!-- AI Live Icon -->
-            <com.airbnb.lottie.LottieAnimationView
-                android:id="@+id/aiLiveIcon"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toEndOf="@id/btnBack"
-                app:layout_constraintTop_toTopOf="parent"
-                app:lottie_autoPlay="true"
-                app:lottie_loop="true" />
-
             <!-- Title & Status -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_marginEnd="6dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="10dp"
                 android:orientation="vertical"
+                android:gravity="center_vertical"
                 app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/btnLocationSecure"
-                app:layout_constraintStart_toEndOf="@id/aiLiveIcon"
+                app:layout_constraintStart_toEndOf="@id/btnBack"
+                app:layout_constraintEnd_toStartOf="@+id/layoutActionButtons"
                 app:layout_constraintTop_toTopOf="parent">
 
                 <TextView
@@ -68,45 +60,72 @@
                     android:layout_height="wrap_content"
                     android:text="@string/spot_ai_name"
                     android:textColor="@android:color/white"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                    android:textSize="17sp"
+                    android:textStyle="bold"
+                    android:singleLine="true" />
 
                 <TextView
                     android:id="@+id/tvStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
                     android:text="@string/travel_companion"
                     android:textColor="#B3FFFFFF"
-                    android:textSize="11sp" />
+                    android:textSize="11.5sp"
+                    android:singleLine="true"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
             </LinearLayout>
 
-            <!-- Encrypted Location Access Button -->
-            <ImageButton
-                android:id="@+id/btnLocationSecure"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginEnd="4dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_menu_mylocation"
-                android:padding="6dp"
-                app:tint="#34D399"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toStartOf="@+id/btnHistory"
-                app:layout_constraintTop_toTopOf="parent"
-                android:contentDescription="Encrypted Location Access" />
-
-            <!-- History button -->
-            <ImageButton
-                android:id="@+id/btnHistory"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_menu_recent_history"
-                app:tint="@android:color/white"
+            <!-- Action Buttons Container (Translate, Location, History) -->
+            <LinearLayout
+                android:id="@+id/layoutActionButtons"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                android:contentDescription="Chat History" />
+                app:layout_constraintTop_toTopOf="parent">
+
+                <!-- Specific Translation Button (Online & Offline) -->
+                <ImageButton
+                    android:id="@+id/btnTranslateChat"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_glass_action_button"
+                    android:src="@drawable/ic_language"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    app:tint="@color/primary_yellow"
+                    android:contentDescription="Translate Chat" />
+
+                <!-- Encrypted Location Access Button -->
+                <ImageButton
+                    android:id="@+id/btnLocationSecure"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_glass_action_button"
+                    android:src="@android:drawable/ic_menu_mylocation"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    app:tint="#34D399"
+                    android:contentDescription="Encrypted Location Access" />
+
+                <!-- History button -->
+                <ImageButton
+                    android:id="@+id/btnHistory"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_glass_action_button"
+                    android:src="@android:drawable/ic_menu_recent_history"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    app:tint="@android:color/white"
+                    android:contentDescription="Chat History" />
+            </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>
@@ -130,6 +149,7 @@
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="8dp"
         android:scrollbars="none"
+        android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/inputCard">
 
         <LinearLayout

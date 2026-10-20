@@ -105,17 +105,17 @@
                 android:textSize="15sp"
                 android:importantForAutofill="no" />
 
-            <!-- Remember me + Forgot -->
+            <!-- Show Password + Forgot -->
             <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp">
 
                 <CheckBox
-                    android:id="@+id/cbRemember"
+                    android:id="@+id/cbShowPassword"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/remember_me"
+                    android:text="@string/show_password"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp"
                     android:buttonTint="@color/primary_yellow" />

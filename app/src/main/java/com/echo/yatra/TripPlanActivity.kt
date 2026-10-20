@@ -49,7 +49,7 @@ class TripPlanActivity : BaseActivity() {
     private lateinit var tabs: List<TextView>
 
     private val destination: String by lazy {
-        intent.getStringExtra("DESTINATION_NAME") ?: "Ooty"
+        intent.getStringExtra("DESTINATION_NAME")?.takeIf { it.isNotBlank() } ?: "Your Destination"
     }
     private val tripDaysCount: String by lazy {
         intent.getStringExtra("TRIP_DAYS_COUNT") ?: "0"
@@ -58,9 +58,10 @@ class TripPlanActivity : BaseActivity() {
         intent.getStringExtra("TRIP_DAYS_RANGE") ?: ""
     }
 
-    private var currentBudgetValue = 20000
+    private var basePerPersonBudget = 15000
+    private var travellerCount = 1
+    private var currentBudgetValue = 15000
     private var isUpdatingBudgetProgrammatically = false
-    private val MIN_BUDGET = 2000
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -339,6 +340,12 @@ class TripPlanActivity : BaseActivity() {
         val switchAuto = fragmentContainer.findViewById<SwitchCompat>(R.id.switchAutoSplit)
         val tvSplitDesc = fragmentContainer.findViewById<TextView>(R.id.tvSplitDescription)
 
+        val tvTravellerPriceSubtitle = fragmentContainer.findViewById<TextView>(R.id.tvTravellerPriceSubtitle)
+        val tvTravellerCount = fragmentContainer.findViewById<TextView>(R.id.tvTravellerCount)
+        val btnMinusTraveller = fragmentContainer.findViewById<View>(R.id.btnMinusTraveller)
+        val btnAddTraveller = fragmentContainer.findViewById<View>(R.id.btnAddTraveller)
+        val tvMinBudgetHint = fragmentContainer.findViewById<TextView>(R.id.tvMinBudgetHint)
+
         val etStay = fragmentContainer.findViewById<EditText>(R.id.etBudgetStay)
         val etFood = fragmentContainer.findViewById<EditText>(R.id.etBudgetFood)
         val etTravel = fragmentContainer.findViewById<EditText>(R.id.etBudgetTravel)
@@ -349,19 +356,38 @@ class TripPlanActivity : BaseActivity() {
         val tvTravelPercent = fragmentContainer.findViewById<TextView>(R.id.tvTravelPercent)
         val tvActivityPercent = fragmentContainer.findViewById<TextView>(R.id.tvActivityPercent)
 
-        // Read price if passed from destination, enforcing minimum 2000
+        // Read destination base price per person, defaulting to 15,000 if not found
         val priceStr = intent.getStringExtra("DESTINATION_PRICE")
             ?.replace(",", "")?.replace("Rs.", "")?.replace("₹", "")?.trim()
-        val parsedBudget = priceStr?.toIntOrNull() ?: currentBudgetValue
-        currentBudgetValue = maxOf(MIN_BUDGET, parsedBudget)
+        val parsedBudget = priceStr?.toIntOrNull()
+        if (parsedBudget != null && parsedBudget > 0) {
+            basePerPersonBudget = parsedBudget
+        }
+
+        val getMinBudget = { basePerPersonBudget * travellerCount }
+        currentBudgetValue = maxOf(getMinBudget(), currentBudgetValue)
 
         val updateDailyEstimate = {
+            val minBudget = getMinBudget()
+            tvTravellerCount?.text = travellerCount.toString()
+            tvTravellerPriceSubtitle?.text = "₹ %,d / person base".format(basePerPersonBudget)
+            tvMinBudgetHint?.text = "Min. ₹ %,d".format(minBudget)
+            tvHero?.text = "₹ %,d".format(currentBudgetValue)
+
             val days = tripDaysCount.toIntOrNull() ?: 0
             if (days > 0) {
                 val perDay = currentBudgetValue / days
-                tvPerDay?.text = "₹ %,d / day approx (%d days)".format(perDay, days)
+                if (travellerCount > 1) {
+                    tvPerDay?.text = "₹ %,d / day approx (%d travellers • %d days)".format(perDay, travellerCount, days)
+                } else {
+                    tvPerDay?.text = "₹ %,d / day approx (%d days)".format(perDay, days)
+                }
             } else {
-                tvPerDay?.text = "₹ %,d / day approx".format(currentBudgetValue)
+                if (travellerCount > 1) {
+                    tvPerDay?.text = "₹ %,d total approx (%d travellers)".format(currentBudgetValue, travellerCount)
+                } else {
+                    tvPerDay?.text = "₹ %,d total approx (1 traveller)".format(currentBudgetValue)
+                }
             }
         }
 
@@ -384,7 +410,6 @@ class TripPlanActivity : BaseActivity() {
             tvTravelPercent?.text = "${Math.round(ratios[2] * 100)}%"
             tvActivityPercent?.text = "${Math.round(ratios[3] * 100)}%"
 
-            tvHero?.text = "₹ %,d".format(currentBudgetValue)
             updateDailyEstimate()
         }
 
@@ -410,7 +435,7 @@ class TripPlanActivity : BaseActivity() {
                 applyAutoSplit()
             } else {
                 switchAuto?.text = "Manual "
-                tvSplitDesc?.text = "Manual mode: Edit category values directly. Total updates automatically."
+                tvSplitDesc?.text = "Manual mode: Edit category values directly. Total cannot be less than provided destination budget."
             }
         }
 
@@ -427,8 +452,8 @@ class TripPlanActivity : BaseActivity() {
                     val travel = etTravel?.text?.toString()?.toIntOrNull() ?: 0
                     val activity = etActivity?.text?.toString()?.toIntOrNull() ?: 0
                     val sum = stay + food + travel + activity
-                    currentBudgetValue = maxOf(MIN_BUDGET, sum)
-                    tvHero?.text = "₹ %,d".format(currentBudgetValue)
+                    val minBudget = getMinBudget()
+                    currentBudgetValue = maxOf(minBudget, sum)
                     updateDailyEstimate()
                     updatePercentBadges(stay, food, travel, activity, currentBudgetValue)
                 }
@@ -442,7 +467,39 @@ class TripPlanActivity : BaseActivity() {
         etTravel?.addTextChangedListener(manualWatcher)
         etActivity?.addTextChangedListener(manualWatcher)
 
-        // + Button
+        // Travellers Stepper: Plus
+        btnAddTraveller?.setOnClickListener {
+            val oldTravellers = travellerCount
+            travellerCount++
+            val oldPerPerson = currentBudgetValue / oldTravellers
+            val newPerPerson = maxOf(basePerPersonBudget, oldPerPerson)
+            currentBudgetValue = newPerPerson * travellerCount
+            if (switchAuto?.isChecked != false) {
+                applyAutoSplit()
+            } else {
+                applyAutoSplit()
+            }
+        }
+
+        // Travellers Stepper: Minus
+        btnMinusTraveller?.setOnClickListener {
+            if (travellerCount > 1) {
+                val oldTravellers = travellerCount
+                travellerCount--
+                val oldPerPerson = currentBudgetValue / oldTravellers
+                val newPerPerson = maxOf(basePerPersonBudget, oldPerPerson)
+                currentBudgetValue = maxOf(getMinBudget(), newPerPerson * travellerCount)
+                if (switchAuto?.isChecked != false) {
+                    applyAutoSplit()
+                } else {
+                    applyAutoSplit()
+                }
+            } else {
+                Toast.makeText(this@TripPlanActivity, "Minimum 1 traveller required", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        // Budget Stepper: + Button
         fragmentContainer.findViewById<View>(R.id.btnAddBudget)?.setOnClickListener {
             currentBudgetValue += 1000
             if (switchAuto?.isChecked != false) {
@@ -453,9 +510,10 @@ class TripPlanActivity : BaseActivity() {
             }
         }
 
-        // - Button with strict minimum 2,000 constraint
+        // Budget Stepper: - Button (cannot reduce below base destination budget * travellers)
         fragmentContainer.findViewById<View>(R.id.btnMinusBudget)?.setOnClickListener {
-            if (currentBudgetValue - 1000 >= MIN_BUDGET) {
+            val minBudget = getMinBudget()
+            if (currentBudgetValue - 1000 >= minBudget) {
                 currentBudgetValue -= 1000
                 if (switchAuto?.isChecked != false) {
                     applyAutoSplit()
@@ -465,13 +523,18 @@ class TripPlanActivity : BaseActivity() {
                         etStay?.setText((currentStay - 1000).toString())
                     }
                 }
-            } else if (currentBudgetValue > MIN_BUDGET) {
-                currentBudgetValue = MIN_BUDGET
+            } else if (currentBudgetValue > minBudget) {
+                currentBudgetValue = minBudget
                 if (switchAuto?.isChecked != false) {
                     applyAutoSplit()
                 }
             } else {
-                Toast.makeText(this@TripPlanActivity, "Minimum trip budget is ₹ 2,000", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    this@TripPlanActivity,
+                    "Cannot reduce below provided destination budget of ₹ %,d for %d traveller%s"
+                        .format(minBudget, travellerCount, if (travellerCount > 1) "s" else ""),
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
 
@@ -688,6 +751,7 @@ class TripPlanActivity : BaseActivity() {
             val contentText = buildString {
                 append("• Destination: $destination\n")
                 if (rangeStr.isNotBlank()) append("• Schedule: $rangeStr ($daysStr)\n")
+                append("• Travellers: $travellerCount person%s\n".format(if (travellerCount > 1) "s" else ""))
                 append("• Total Budget: ₹%,d\n".format(currentBudgetValue))
                 if (categories.isNotEmpty()) append("• Focus: ${categories.joinToString(", ")}\n")
             }
@@ -701,6 +765,7 @@ class TripPlanActivity : BaseActivity() {
                 "noteContent" to contentText,
                 "checklist" to defaultChecklist,
                 "budget" to currentBudgetValue,
+                "travellers" to travellerCount,
                 "startDate" to startDate,
                 "endDate" to endDate,
                 "categories" to categories,
@@ -708,7 +773,7 @@ class TripPlanActivity : BaseActivity() {
             )
 
             // Save immediately to local persistent cache for instant offline access
-            saveTripToLocalCache(destination, titleText, contentText, defaultChecklist)
+            saveTripToLocalCache(destination, titleText, contentText, defaultChecklist, startDate, endDate)
 
             btnDone.isEnabled = false
             btnDone.text = "Saving..."
@@ -737,7 +802,7 @@ class TripPlanActivity : BaseActivity() {
         }
     }
 
-    private fun saveTripToLocalCache(dest: String, title: String, content: String, checklist: List<String>) {
+    private fun saveTripToLocalCache(dest: String, title: String, content: String, checklist: List<String>, startDate: String = "", endDate: String = "") {
         try {
             val sp = getSharedPreferences("yatra_travel_history_cache", android.content.Context.MODE_PRIVATE)
             val existingJson = sp.getString("cached_trips", "[]") ?: "[]"
@@ -747,6 +812,8 @@ class TripPlanActivity : BaseActivity() {
                 addProperty("destination", dest)
                 addProperty("noteTitle", title)
                 addProperty("noteContent", content)
+                addProperty("startDate", startDate)
+                addProperty("endDate", endDate)
                 addProperty("createdAtMillis", System.currentTimeMillis())
                 val clArray = com.google.gson.JsonArray()
                 checklist.forEach { clArray.add(it) }

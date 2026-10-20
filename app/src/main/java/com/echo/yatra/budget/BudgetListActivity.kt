@@ -121,7 +121,7 @@ class BudgetAdapter(
 
         fun bind(item: BudgetEntry, position: Int) {
             tvDest.text = item.destination.ifBlank { "Unknown Destination" }
-            tvTotal.text = "🐷 ₹ %,d Saved".format(item.totalBudget.toInt())
+            tvTotal.text = "₹ %,d Saved".format(item.totalBudget.toInt())
 
             val days = if (item.tripDays > 0) item.tripDays else 1
             val perDay = if (days > 0 && item.totalBudget > 0) Math.round(item.totalBudget / days) else 0
@@ -131,7 +131,7 @@ class BudgetAdapter(
 
             if (item.targetBudget > 0) {
                 val pct = ((item.totalBudget / item.targetBudget) * 100).toInt().coerceIn(0, 100)
-                tvTarget.text = "🎯 Goal: ₹ %,d (%d%%)".format(item.targetBudget.toInt(), pct)
+                tvTarget.text = "Goal: ₹ %,d (%d%%)".format(item.targetBudget.toInt(), pct)
                 tvTarget.visibility = View.VISIBLE
             } else {
                 tvTarget.visibility = View.GONE

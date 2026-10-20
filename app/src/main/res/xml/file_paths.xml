@@ -2,6 +2,8 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="shared_images" path="images/" />
     <cache-path name="shared_postcards" path="postcards/" />
+    <cache-path name="shared_updates" path="updates/" />
     <external-cache-path name="external_postcards" path="postcards/" />
     <external-files-path name="external_files" path="." />
+    <external-files-path name="external_downloads" path="Download/" />
 </paths>

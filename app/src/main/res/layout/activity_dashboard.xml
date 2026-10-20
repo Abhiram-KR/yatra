@@ -212,35 +212,50 @@
                     android:id="@+id/catHistory"
                     style="@style/CategoryItemStyle">
                     <ImageView style="@style/CategoryIconStyle" android:src="@drawable/placeholder" />
-                    <TextView style="@style/CategoryTextStyle" android:text="@string/cat_history" />
+                    <com.echo.yatra.utils.MarqueeTextView
+                        android:id="@+id/tvCatHistory"
+                        style="@style/CategoryTextStyle"
+                        android:text="@string/cat_history" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/catExplore"
                     style="@style/CategoryItemStyle">
                     <ImageView style="@style/CategoryIconStyle" android:src="@drawable/compass" />
-                    <TextView style="@style/CategoryTextStyle" android:text="@string/cat_explore" />
+                    <com.echo.yatra.utils.MarqueeTextView
+                        android:id="@+id/tvCatExplore"
+                        style="@style/CategoryTextStyle"
+                        android:text="@string/cat_explore" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/catJournal"
                     style="@style/CategoryItemStyle">
                     <ImageView style="@style/CategoryIconStyle" android:src="@drawable/journal" />
-                    <TextView style="@style/CategoryTextStyle" android:text="@string/cat_journal" />
+                    <com.echo.yatra.utils.MarqueeTextView
+                        android:id="@+id/tvCatJournal"
+                        style="@style/CategoryTextStyle"
+                        android:text="@string/cat_journal" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/catBudget"
                     style="@style/CategoryItemStyle">
-                    <ImageView style="@style/CategoryIconStyle" android:src="@drawable/piggy_bank_budget" />
-                    <TextView style="@style/CategoryTextStyle" android:text="@string/cat_budget" />
+                    <ImageView style="@style/CategoryIconStyle" android:src="@drawable/itinerary" />
+                    <com.echo.yatra.utils.MarqueeTextView
+                        android:id="@+id/tvCatBudget"
+                        style="@style/CategoryTextStyle"
+                        android:text="@string/cat_budget" />
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/catGallery"
                     style="@style/CategoryItemStyle">
                     <ImageView style="@style/CategoryIconStyle" android:src="@drawable/layout_fluid" />
-                    <TextView style="@style/CategoryTextStyle" android:text="@string/gallery" />
+                    <com.echo.yatra.utils.MarqueeTextView
+                        android:id="@+id/tvCatGallery"
+                        style="@style/CategoryTextStyle"
+                        android:text="@string/gallery" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -249,14 +264,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="36dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/popular_destinations"
-                    android:textStyle="bold"
-                    android:textSize="18sp"
-                    android:textColor="@color/text_primary"/>
 
                 <TextView
                     android:id="@+id/tvViewMorePopular"
@@ -273,6 +280,20 @@
                     android:textColor="@color/text_secondary"
                     android:clickable="true"
                     android:focusable="true"/>
+
+                <com.echo.yatra.utils.MarqueeTextView
+                    android:id="@+id/tvPopularDestinationsTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_toStartOf="@id/tvViewMorePopular"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="12dp"
+                    android:text="@string/popular_destinations"
+                    android:textStyle="bold"
+                    android:textSize="18sp"
+                    android:textColor="@color/text_primary"
+                    android:singleLine="true"/>
             </RelativeLayout>
 
             <androidx.recyclerview.widget.RecyclerView
@@ -292,14 +313,6 @@
                 android:layout_marginTop="32dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/upcoming_events"
-                    android:textStyle="bold"
-                    android:textSize="18sp"
-                    android:textColor="@color/text_primary"/>
-
-                <TextView
                     android:id="@+id/tvViewMoreEvents"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -314,6 +327,20 @@
                     android:textColor="@color/text_secondary"
                     android:clickable="true"
                     android:focusable="true"/>
+
+                <com.echo.yatra.utils.MarqueeTextView
+                    android:id="@+id/tvUpcomingEventsTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_toStartOf="@id/tvViewMoreEvents"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="12dp"
+                    android:text="@string/upcoming_events"
+                    android:textStyle="bold"
+                    android:textSize="18sp"
+                    android:textColor="@color/text_primary"
+                    android:singleLine="true"/>
             </RelativeLayout>
 
             <androidx.recyclerview.widget.RecyclerView

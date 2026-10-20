@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "163476421408-rk4vr4iofmuavp90k8qlcmgn2td8am8o.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.echo.yatra",
+            "certificate_hash": "10491247957a87c5313dab6203508eaf3728d467"
+          }
+        },
+        {
           "client_id": "163476421408-a137ica2vmc71nrigqen7b4h68cpj6df.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -25,26 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:163476421408:android:ea273431b9b08c15f77545",
-        "android_client_info": {
-          "package_name": "com.example.yatra"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyDK3ZK9n0scgmrxof4vjRH18QfnTBU5iO8"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "163476421408-a137ica2vmc71nrigqen7b4h68cpj6df.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

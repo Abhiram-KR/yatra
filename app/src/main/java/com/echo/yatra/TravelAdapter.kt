@@ -8,8 +8,12 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
 import com.echo.yatra.utils.ImageUtils
+import com.echo.yatra.utils.LocaleHelper
+import com.echo.yatra.utils.MarqueeTextView
+import com.echo.yatra.utils.TranslationHelper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 class TravelAdapter(
     private val travelList: ArrayList<TravelModel>,
@@ -19,10 +23,10 @@ class TravelAdapter(
 
     class TravelViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val image: ImageView = itemView.findViewById(R.id.imgPlace)
-        val place: TextView = itemView.findViewById(R.id.txtPlace)
-        val location: TextView = itemView.findViewById(R.id.txtLocation)
+        val place: MarqueeTextView = itemView.findViewById(R.id.txtPlace)
+        val location: MarqueeTextView = itemView.findViewById(R.id.txtLocation)
         val rating: TextView = itemView.findViewById(R.id.txtRating)
-        val price: TextView = itemView.findViewById(R.id.txtPrice)
+        val price: MarqueeTextView = itemView.findViewById(R.id.txtPrice)
         val favourite: ImageView = itemView.findViewById(R.id.btnFavourite)
     }
 
@@ -37,13 +41,67 @@ class TravelAdapter(
     override fun onBindViewHolder(holder: TravelViewHolder, position: Int) {
         val travel = travelList[position]
         val context = holder.itemView.context
-        
+        val currentLang = LocaleHelper.getLanguage(context)
+        val isTranslateMode = currentLang != "en"
+
         ImageUtils.loadDestinationImage(holder.image, travel.image)
-        
-        holder.place.text = travel.place
-        holder.location.text = travel.location
+
+        holder.place.setTranslateMode(isTranslateMode)
+        holder.location.setTranslateMode(isTranslateMode)
+        holder.price.setTranslateMode(isTranslateMode)
+
+        if (isTranslateMode) {
+            // Translate place name
+            val boundPlace = travel.place
+            val translatedPlace = TranslationHelper.getOrTranslate(
+                context,
+                boundPlace,
+                currentLang,
+                CoroutineScope(Dispatchers.Main)
+            ) { result ->
+                if (holder.bindingAdapterPosition == position && travelList.getOrNull(position)?.place == boundPlace) {
+                    holder.place.text = result
+                    holder.place.setTranslateMode(true)
+                }
+            }
+            holder.place.text = translatedPlace
+
+            // Translate location
+            val boundLoc = travel.location
+            val translatedLoc = TranslationHelper.getOrTranslate(
+                context,
+                boundLoc,
+                currentLang,
+                CoroutineScope(Dispatchers.Main)
+            ) { result ->
+                if (holder.bindingAdapterPosition == position && travelList.getOrNull(position)?.location == boundLoc) {
+                    holder.location.text = result
+                    holder.location.setTranslateMode(true)
+                }
+            }
+            holder.location.text = translatedLoc
+
+            // Format / translate price prefix
+            val priceStr = travel.price
+            val localizedPrice = if (priceStr.startsWith("Rs.")) {
+                when (currentLang) {
+                    "ml" -> priceStr.replace("Rs.", "രൂപ")
+                    "hi" -> priceStr.replace("Rs.", "रु.")
+                    "ta" -> priceStr.replace("Rs.", "ரூ.")
+                    "te" -> priceStr.replace("Rs.", "రూ.")
+                    "kn" -> priceStr.replace("Rs.", "ರೂ.")
+                    "bn" -> priceStr.replace("Rs.", "টাকা")
+                    else -> priceStr
+                }
+            } else priceStr
+            holder.price.text = localizedPrice
+        } else {
+            holder.place.text = travel.place
+            holder.location.text = travel.location
+            holder.price.text = travel.price
+        }
+
         holder.rating.text = travel.rating
-        holder.price.text = travel.price
 
         // Bind pinned state
         val isPinned = PinnedLocationManager.isPinned(context, travel.place)

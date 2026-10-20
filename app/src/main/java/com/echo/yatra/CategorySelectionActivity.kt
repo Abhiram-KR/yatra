@@ -60,20 +60,29 @@ class CategorySelectionActivity : BaseActivity() {
         }
 
         findViewById<Button>(R.id.btnNext).setOnClickListener {
-            val destName = intent.getStringExtra("DESTINATION_NAME") ?: "Ooty"
+            val destName = intent.getStringExtra("DESTINATION_NAME") ?: ""
             val startDate = intent.getStringExtra("START_DATE") ?: ""
             val endDate = intent.getStringExtra("END_DATE") ?: ""
             val daysCount = intent.getStringExtra("TRIP_DAYS_COUNT") ?: "0"
             val daysRange = intent.getStringExtra("TRIP_DAYS_RANGE") ?: ""
 
-            val intent = Intent(this, TripPlanActivity::class.java)
-            intent.putExtra("DESTINATION_NAME", destName)
-            intent.putExtra("START_DATE", startDate)
-            intent.putExtra("END_DATE", endDate)
-            intent.putExtra("TRIP_DAYS_COUNT", daysCount)
-            intent.putExtra("TRIP_DAYS_RANGE", daysRange)
-            intent.putStringArrayListExtra("SELECTED_CATEGORIES", ArrayList(selectedCategories))
-            startActivity(intent)
+            val nextIntent = Intent(this, TripPlanActivity::class.java)
+            nextIntent.putExtra("DESTINATION_NAME", destName)
+            nextIntent.putExtra("START_DATE", startDate)
+            nextIntent.putExtra("END_DATE", endDate)
+            nextIntent.putExtra("TRIP_DAYS_COUNT", daysCount)
+            nextIntent.putExtra("TRIP_DAYS_RANGE", daysRange)
+            nextIntent.putStringArrayListExtra("SELECTED_CATEGORIES", ArrayList(selectedCategories))
+            intent.getStringExtra("DESTINATION_IMAGE_URL")?.let {
+                nextIntent.putExtra("DESTINATION_IMAGE_URL", it)
+            }
+            intent.getStringExtra("DESTINATION_PRICE")?.let {
+                nextIntent.putExtra("DESTINATION_PRICE", it)
+            }
+            intent.getStringExtra("DESTINATION_LOCATION")?.let {
+                nextIntent.putExtra("DESTINATION_LOCATION", it)
+            }
+            startActivity(nextIntent)
         }
 
         // Top-Right Back Button

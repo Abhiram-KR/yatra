@@ -61,6 +61,10 @@ class DateSelectionActivity : BaseActivity() {
         tvEndDate     = findViewById(R.id.tvEndDate)
         tvDayCount    = findViewById(R.id.tvDayCount)
         tvTripSummary = findViewById(R.id.tvTripSummary)
+        val destName = intent.getStringExtra("DESTINATION_NAME")
+        if (!destName.isNullOrBlank()) {
+            tvTripSummary.text = "Trip to $destName • Select Dates"
+        }
     }
 
     private fun setupCalendar() {
@@ -72,9 +76,52 @@ class DateSelectionActivity : BaseActivity() {
         updateCalendar()
     }
 
+    private fun isToday(date: Date): Boolean {
+        val today = Calendar.getInstance()
+        val c = Calendar.getInstance().apply { time = date }
+        return c.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
+               c.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
+    }
+
+    private fun isPastDate(date: Date): Boolean {
+        val today = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val target = Calendar.getInstance().apply {
+            time = date
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return target.before(today)
+    }
+
     private fun updateCalendar() {
         dayList.clear()
         tvMonthYear.text = monthYearFormat.format(calendar.time)
+
+        // Disable previous month button if already viewing the current month
+        val currentMonthCalendar = Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val viewingMonthCalendar = (calendar.clone() as Calendar).apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val isCurrentOrPastMonth = !viewingMonthCalendar.after(currentMonthCalendar)
+        btnPrevMonth.isEnabled = !isCurrentOrPastMonth
+        btnPrevMonth.alpha = if (isCurrentOrPastMonth) 0.3f else 1.0f
 
         val monthCalendar = calendar.clone() as Calendar
         monthCalendar.set(Calendar.DAY_OF_MONTH, 1)
@@ -88,7 +135,12 @@ class DateSelectionActivity : BaseActivity() {
         val daysInMonth = monthCalendar.getActualMaximum(Calendar.DAY_OF_MONTH)
         for (i in 1..daysInMonth) {
             val date = monthCalendar.time
-            val dayModel = CalendarDayModel(date, i.toString())
+            val dayModel = CalendarDayModel(
+                date = date,
+                dayNumber = i.toString(),
+                isToday = isToday(date),
+                isPastDate = isPastDate(date)
+            )
             updateDayModelRangeInfo(dayModel)
             dayList.add(dayModel)
             monthCalendar.add(Calendar.DAY_OF_MONTH, 1)
@@ -128,6 +180,12 @@ class DateSelectionActivity : BaseActivity() {
 
     private fun handleDateSelection(day: CalendarDayModel) {
         val clickedDate = day.date ?: return
+
+        // Validation: reject already passed dates
+        if (day.isPastDate || isPastDate(clickedDate)) {
+            android.widget.Toast.makeText(this, "Cannot select past dates", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
 
         when {
             // Nothing selected, or both already selected → start fresh
@@ -182,8 +240,25 @@ class DateSelectionActivity : BaseActivity() {
 
     private fun setupListeners() {
         btnPrevMonth.setOnClickListener {
-            calendar.add(Calendar.MONTH, -1)
-            updateCalendar()
+            val currentMonthCalendar = Calendar.getInstance().apply {
+                set(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val prevMonthCalendar = (calendar.clone() as Calendar).apply {
+                add(Calendar.MONTH, -1)
+                set(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            if (!prevMonthCalendar.before(currentMonthCalendar)) {
+                calendar.add(Calendar.MONTH, -1)
+                updateCalendar()
+            }
         }
 
         btnNextMonth.setOnClickListener {
@@ -206,9 +281,27 @@ class DateSelectionActivity : BaseActivity() {
     }
 
     private fun navigateToCategory() {
-        val destName = intent.getStringExtra("DESTINATION_NAME") ?: "Ooty"
+        val destName = intent.getStringExtra("DESTINATION_NAME") ?: ""
         val nextIntent = Intent(this, CategorySelectionActivity::class.java)
         nextIntent.putExtra("DESTINATION_NAME", destName)
+        intent.getStringExtra("DESTINATION_IMAGE_URL")?.let {
+            nextIntent.putExtra("DESTINATION_IMAGE_URL", it)
+        }
+        intent.getStringExtra("DESTINATION_PRICE")?.let {
+            nextIntent.putExtra("DESTINATION_PRICE", it)
+        }
+        intent.getStringExtra("DESTINATION_LOCATION")?.let {
+            nextIntent.putExtra("DESTINATION_LOCATION", it)
+        }
+
+        if (startDate != null && isPastDate(startDate!!)) {
+            android.widget.Toast.makeText(this, "Please select valid upcoming travel dates", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        if (startDate != null && endDate == null) {
+            endDate = startDate
+        }
 
         if (startDate != null && endDate != null) {
             val diff = abs(endDate!!.time - startDate!!.time)

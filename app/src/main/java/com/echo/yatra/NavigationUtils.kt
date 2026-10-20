@@ -19,12 +19,12 @@ object NavigationUtils {
 
         // ── Apply active tint for current screen ──────────────────────────────
         when (activity) {
-            is dashboard       -> {
+            is Dashboard       -> {
                 ivHome?.setColorFilter(COLOR_ACTIVE)
                 ivMenu?.setColorFilter(COLOR_INACTIVE)
                 ivLocation?.setColorFilter(COLOR_INACTIVE)
             }
-            is TripPlanActivity -> {
+            is TripPlanActivity, is ItinerarySearchActivity -> {
                 ivHome?.setColorFilter(COLOR_INACTIVE)
                 ivMenu?.setColorFilter(COLOR_ACTIVE)
                 ivLocation?.setColorFilter(COLOR_INACTIVE)
@@ -43,8 +43,8 @@ object NavigationUtils {
 
         // ── Click handlers — NO transition animation so the bar stays frozen ──
         ivHome?.setOnClickListener {
-            if (activity !is dashboard) {
-                val intent = Intent(activity, dashboard::class.java)
+            if (activity !is Dashboard) {
+                val intent = Intent(activity, Dashboard::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
                         Intent.FLAG_ACTIVITY_SINGLE_TOP or
                         Intent.FLAG_ACTIVITY_NO_ANIMATION
@@ -54,29 +54,49 @@ object NavigationUtils {
         }
 
         ivMenu?.setOnClickListener {
-            if (activity !is DateSelectionActivity &&
+            if (activity is ItinerarySearchActivity) {
+                return@setOnClickListener
+            }
+            if (activity is Dashboard) {
+                // When directly pressed from dashboard, show destination search before calendar
+                val intent = Intent(activity, ItinerarySearchActivity::class.java)
+                intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                activity.startActivity(intent)
+                applyNoAnimation(activity)
+            } else if (activity !is DateSelectionActivity &&
                 activity !is CategorySelectionActivity &&
                 activity !is TripPlanActivity) {
-                val intent = Intent(activity, DateSelectionActivity::class.java)
                 if (activity is DestinationDetailsActivity) {
+                    val intent = Intent(activity, DateSelectionActivity::class.java)
                     intent.putExtra("DESTINATION_NAME", activity.getDestinationName())
                     activity.getDestinationImageUrl()?.let {
                         intent.putExtra("DESTINATION_IMAGE_URL", it)
                     }
                     intent.putExtra("DESTINATION_PRICE", activity.getDestinationPrice())
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                    activity.startActivity(intent)
+                    applyNoAnimation(activity)
                 } else {
-                    val destName = activity.intent.getStringExtra("DESTINATION_NAME") ?: "Ooty"
-                    intent.putExtra("DESTINATION_NAME", destName)
-                    activity.intent.getStringExtra("DESTINATION_IMAGE_URL")?.let {
-                        intent.putExtra("DESTINATION_IMAGE_URL", it)
-                    }
-                    activity.intent.getStringExtra("DESTINATION_PRICE")?.let {
-                        intent.putExtra("DESTINATION_PRICE", it)
+                    val destName = activity.intent.getStringExtra("DESTINATION_NAME")
+                    if (!destName.isNullOrBlank()) {
+                        val intent = Intent(activity, DateSelectionActivity::class.java)
+                        intent.putExtra("DESTINATION_NAME", destName)
+                        activity.intent.getStringExtra("DESTINATION_IMAGE_URL")?.let {
+                            intent.putExtra("DESTINATION_IMAGE_URL", it)
+                        }
+                        activity.intent.getStringExtra("DESTINATION_PRICE")?.let {
+                            intent.putExtra("DESTINATION_PRICE", it)
+                        }
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                        activity.startActivity(intent)
+                        applyNoAnimation(activity)
+                    } else {
+                        val intent = Intent(activity, ItinerarySearchActivity::class.java)
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                        activity.startActivity(intent)
+                        applyNoAnimation(activity)
                     }
                 }
-                intent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
-                activity.startActivity(intent)
-                applyNoAnimation(activity)
             }
         }
 

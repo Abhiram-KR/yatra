@@ -36,12 +36,5 @@
                 android:textColor="@color/text_primary" />
         </LinearLayout>
 
-        <ImageView
-            android:layout_width="38dp"
-            android:layout_height="38dp"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
-            android:src="@drawable/piggy_bank_budget"
-            app:tint="@color/text_primary" />
     </RelativeLayout>
 </androidx.cardview.widget.CardView>

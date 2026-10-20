@@ -21,6 +21,7 @@ class TravelHistoryDetailActivity : BaseActivity() {
 
         applySystemBarInsets(findViewById(R.id.main))
 
+        val tripId = intent.getStringExtra("TRIP_ID") ?: ""
         val destination = intent.getStringExtra("DESTINATION") ?: ""
         val title = intent.getStringExtra("TITLE") ?: ""
         val content = intent.getStringExtra("CONTENT") ?: ""
@@ -28,6 +29,20 @@ class TravelHistoryDetailActivity : BaseActivity() {
         val dateString = intent.getStringExtra("DATE") ?: ""
 
         findViewById<ImageView>(R.id.ivBack).setOnClickListener { finish() }
+
+        findViewById<ImageView>(R.id.ivDeleteTrip)?.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Delete Trip Record")
+                .setMessage("Are you sure you want to delete this trip record for '$destination' from your travel history?")
+                .setPositiveButton("Delete") { _, _ ->
+                    HistoryActivity.deleteHistoryRecord(this, tripId, destination, title) {
+                        android.widget.Toast.makeText(this, "Deleted from history", android.widget.Toast.LENGTH_SHORT).show()
+                        finish()
+                    }
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
 
         findViewById<TextView>(R.id.tvDestination).text = "📍 $destination"
         findViewById<TextView>(R.id.tvDate).text = "Saved on: $dateString"

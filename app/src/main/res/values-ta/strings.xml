@@ -30,6 +30,7 @@
     <string name="new_password_hint">புதிய கடவுச்சொல்</string>
     <string name="already_have_account">ஏற்கனவே கணக்கு உள்ளதா? உள்நுழைக</string>
     <string name="remember_me">என்னை நினைவில் கொள்</string>
+    <string name="show_password">கடவுச்சொல்லைக் காட்டு</string>
     <string name="spot_ai">ஸ்பாட் AI</string>
     <string name="back_desc">பின்செல்</string>
     <string name="nexus_ai">நெக்ஸஸ் AI</string>
@@ -104,6 +105,7 @@
     <string name="add_quick_note_hint">ஒரு விரைவுக் குறிப்பைச் சேர்க்கவும்...</string>
     <string name="journey_insights">பயண நுண்ணறிவு</string>
     <string name="distance">தூரம்</string>
+    <string name="you_are_here">நீங்கள் இங்கே இருக்கிறீர்கள் !</string>
     <string name="locating">கண்டறியப்படுகிறது...</string>
     <string name="traffic">போக்குவரத்து</string>
     <string name="smooth_flow">சீரான பயணம்</string>
@@ -238,6 +240,7 @@
     <string name="journey_title_hint">பயணத் தலைப்பு...</string>
     <string name="today_prefix">📅 இன்று</string>
     <string name="destination_journal_hint">📍 இடம்...</string>
+    <string name="checklist_item_hint">சரிபார்ப்பு பட்டியல் விவரம்...</string>
 
     <!-- Gallery -->
     <string name="trip_gallery">பயண கேலரி</string>

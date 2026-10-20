@@ -32,7 +32,7 @@ class BudgetEditorActivity : BaseActivity() {
     private lateinit var tvSplitDescription: TextView
     private lateinit var tvRemaining: TextView
 
-    // Piggy Bank & Target Goal Views
+    // Budget & Target Goal Views
     private lateinit var etTargetBudget: EditText
     private lateinit var pbTargetProgress: android.widget.ProgressBar
     private lateinit var tvTargetPct: TextView
@@ -56,6 +56,12 @@ class BudgetEditorActivity : BaseActivity() {
     private lateinit var etActivities: EditText
     private lateinit var etMisc: EditText
 
+    // Budget Minimum Restriction & Fade Controls
+    private lateinit var tvMinBudgetNotice: TextView
+    private lateinit var btnMinus500: TextView
+    private lateinit var btnMinus1000: TextView
+    private var minDestinationBudget: Double = 0.0
+
     private var isUpdatingFieldsProgrammatically = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,11 +83,15 @@ class BudgetEditorActivity : BaseActivity() {
             val destIntent = intent.getStringExtra("DESTINATION_NAME")
             if (!destIntent.isNullOrBlank()) {
                 etDestination.setText(destIntent)
+                fetchDestinationMinimumBudget(destIntent)
+            } else {
+                fetchDestinationMinimumBudget("Agartala")
             }
             etTotalBudget.setText("30000")
             etTripDays.setText("5")
             recalculateAutoSplit()
             updateTargetProgress()
+            updateMinusButtonsState()
         }
     }
 
@@ -90,13 +100,17 @@ class BudgetEditorActivity : BaseActivity() {
 
         etDestination = findViewById(R.id.etDestination)
         etTotalBudget = findViewById(R.id.etTotalBudget)
+        tvMinBudgetNotice = findViewById(R.id.tvMinBudgetNotice)
+        btnMinus500 = findViewById(R.id.btnMinus500)
+        btnMinus1000 = findViewById(R.id.btnMinus1000)
+
         etTripDays = findViewById(R.id.etTripDays)
         tvDailyPace = findViewById(R.id.tvDailyPace)
         switchAutoSplit = findViewById(R.id.switchAutoSplit)
         tvSplitDescription = findViewById(R.id.tvSplitDescription)
         tvRemaining = findViewById(R.id.tvRemaining)
 
-        // Piggy bank & target
+        // Budget & target
         etTargetBudget = findViewById(R.id.etTargetBudget)
         pbTargetProgress = findViewById(R.id.pbTargetProgress)
         tvTargetPct = findViewById(R.id.tvTargetPct)
@@ -145,12 +159,12 @@ class BudgetEditorActivity : BaseActivity() {
             if (isChecked) recalculateAutoSplit()
         }
 
-        // Quick Piggy Bank Adjust Buttons (+ / -)
-        findViewById<View>(R.id.btnPlus500).setOnClickListener { adjustPiggyBank(500.0) }
-        findViewById<View>(R.id.btnPlus1000).setOnClickListener { adjustPiggyBank(1000.0) }
-        findViewById<View>(R.id.btnPlus5000).setOnClickListener { adjustPiggyBank(5000.0) }
-        findViewById<View>(R.id.btnMinus500).setOnClickListener { adjustPiggyBank(-500.0) }
-        findViewById<View>(R.id.btnMinus1000).setOnClickListener { adjustPiggyBank(-1000.0) }
+        // Quick Budget Adjust Buttons (+ / -)
+        findViewById<View>(R.id.btnPlus500).setOnClickListener { adjustBudget(500.0) }
+        findViewById<View>(R.id.btnPlus1000).setOnClickListener { adjustBudget(1000.0) }
+        findViewById<View>(R.id.btnPlus5000).setOnClickListener { adjustBudget(5000.0) }
+        findViewById<View>(R.id.btnMinus500).setOnClickListener { adjustBudget(-500.0) }
+        findViewById<View>(R.id.btnMinus1000).setOnClickListener { adjustBudget(-1000.0) }
 
         // Chip selection listeners
         chipRoadTrip.setOnClickListener { selectTripStyle("ROAD_TRIP") }
@@ -162,6 +176,7 @@ class BudgetEditorActivity : BaseActivity() {
             override fun afterTextChanged(s: Editable?) {
                 if (!isUpdatingFieldsProgrammatically) {
                     updateTargetProgress()
+                    updateMinusButtonsState()
                 }
                 if (switchAutoSplit.isChecked && !isUpdatingFieldsProgrammatically) {
                     recalculateAutoSplit()
@@ -175,8 +190,17 @@ class BudgetEditorActivity : BaseActivity() {
         }
 
         etTotalBudget.addTextChangedListener(textChangeWatcher)
-        etDestination.addTextChangedListener(textChangeWatcher)
         etTripDays.addTextChangedListener(textChangeWatcher)
+
+        etDestination.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) {
+                if (!isUpdatingFieldsProgrammatically) {
+                    fetchDestinationMinimumBudget(s?.toString()?.trim() ?: "")
+                }
+            }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        })
 
         etTargetBudget.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
@@ -382,12 +406,113 @@ class BudgetEditorActivity : BaseActivity() {
         }
     }
 
-    private fun adjustPiggyBank(delta: Double) {
+    private var destBudgetJob: kotlinx.coroutines.Job? = null
+
+    private fun fetchDestinationMinimumBudget(destName: String) {
+        if (destName.isBlank()) {
+            minDestinationBudget = 0.0
+            tvMinBudgetNotice.visibility = View.GONE
+            updateMinusButtonsState()
+            return
+        }
+
+        destBudgetJob?.cancel()
+        destBudgetJob = lifecycleScope.launch {
+            val budgetAmount = withContext(Dispatchers.IO) {
+                try {
+                    val destDao = com.echo.yatra.database.DestinationDatabase.getInstance(this@BudgetEditorActivity).destinationDao()
+                    val entity = destDao.getDestinationByName(destName) ?: destDao.searchSingleDestination(destName)
+                    if (entity != null && entity.budget.isNotBlank()) {
+                        val cleaned = entity.budget.replace("[^0-9.]".toRegex(), "")
+                        val amt = cleaned.toDoubleOrNull()
+                        if (amt != null && amt > 0) return@withContext amt
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+
+                val lower = destName.lowercase()
+                when {
+                    lower.contains("ladakh") -> 35000.0
+                    lower.contains("rajasthan") -> 24000.0
+                    lower.contains("kerala") -> 22000.0
+                    lower.contains("goa") -> 20000.0
+                    lower.contains("himachal") || lower.contains("manali") || lower.contains("shimla") -> 20000.0
+                    lower.contains("tamilnadu") -> 16000.0
+                    lower.contains("ooty") -> 15000.0
+                    lower.contains("agartala") -> 15000.0
+                    lower.contains("varanasi") -> 12000.0
+                    lower.contains("madurai") -> 10000.0
+                    lower.contains("delhi") -> 18000.0
+                    lower.contains("mumbai") -> 25000.0
+                    else -> 0.0
+                }
+            }
+
+            minDestinationBudget = budgetAmount
+            if (minDestinationBudget > 0) {
+                tvMinBudgetNotice.visibility = View.VISIBLE
+                tvMinBudgetNotice.text = "📍 Recommended minimum to visit %s: ₹ %,d".format(destName, minDestinationBudget.toInt())
+
+                val current = etTotalBudget.text.toString().toDoubleOrNull() ?: 0.0
+                if (current < minDestinationBudget && !isUpdatingFieldsProgrammatically) {
+                    isUpdatingFieldsProgrammatically = true
+                    etTotalBudget.setText(minDestinationBudget.toInt().toString())
+                    isUpdatingFieldsProgrammatically = false
+                    if (switchAutoSplit.isChecked) recalculateAutoSplit()
+                }
+            } else {
+                tvMinBudgetNotice.visibility = View.GONE
+            }
+            updateMinusButtonsState()
+        }
+    }
+
+    private fun updateMinusButtonsState() {
+        if (!::btnMinus500.isInitialized || !::btnMinus1000.isInitialized) return
+        val currentTotal = etTotalBudget.text.toString().toDoubleOrNull() ?: 0.0
+
+        // Minus 500: fade out/in
+        val canMinus500 = (currentTotal - 500.0) >= minDestinationBudget
+        if (canMinus500) {
+            btnMinus500.animate().alpha(1.0f).setDuration(180).start()
+            btnMinus500.isClickable = true
+        } else {
+            btnMinus500.animate().alpha(0.35f).setDuration(180).start()
+            btnMinus500.isClickable = false
+        }
+
+        // Minus 1000: fade out/in
+        val canMinus1000 = (currentTotal - 1000.0) >= minDestinationBudget
+        if (canMinus1000) {
+            btnMinus1000.animate().alpha(1.0f).setDuration(180).start()
+            btnMinus1000.isClickable = true
+        } else {
+            btnMinus1000.animate().alpha(0.35f).setDuration(180).start()
+            btnMinus1000.isClickable = false
+        }
+    }
+
+    private fun adjustBudget(delta: Double) {
         val current = etTotalBudget.text.toString().toDoubleOrNull() ?: 0.0
-        val updated = maxOf(0.0, current + delta)
+        val target = current + delta
+
+        if (delta < 0 && minDestinationBudget > 0 && target < minDestinationBudget) {
+            val destName = etDestination.text.toString().ifBlank { "this destination" }
+            Toast.makeText(
+                this,
+                "⚠️ Cannot reduce below ₹ %,d required to visit %s!".format(minDestinationBudget.toInt(), destName),
+                Toast.LENGTH_SHORT
+            ).show()
+            updateMinusButtonsState()
+            return
+        }
+
+        val updated = maxOf(minDestinationBudget, target)
         etTotalBudget.setText(updated.toInt().toString())
-        val actionText = if (delta > 0) "Added ₹ %,d to Piggy Bank 🐷".format(delta.toInt()) else "Deducted ₹ %,d from Piggy Bank 🐷".format((-delta).toInt())
+        val actionText = if (delta > 0) "Added ₹ %,d to Budget".format(delta.toInt()) else "Deducted ₹ %,d from Budget".format((-delta).toInt())
         Toast.makeText(this, actionText, Toast.LENGTH_SHORT).show()
+        updateMinusButtonsState()
     }
 
     private fun updateTargetProgress() {
@@ -413,7 +538,7 @@ class BudgetEditorActivity : BaseActivity() {
         } else {
             pbTargetProgress.progress = 0
             tvTargetPct.text = "0%"
-            tvTargetStatus.text = "Set a target budget to track your piggy bank progress!"
+            tvTargetStatus.text = "Set a target budget to track your budget progress!"
             tvTargetStatus.setTextColor(getColor(R.color.text_hint))
         }
     }
@@ -449,9 +574,11 @@ class BudgetEditorActivity : BaseActivity() {
                 etMisc.setText(entry.miscAmount.toInt().toString())
                 isUpdatingFieldsProgrammatically = false
 
+                fetchDestinationMinimumBudget(entry.destination)
                 updateRemaining()
                 updateDailyPaceOnly()
                 updateTargetProgress()
+                updateMinusButtonsState()
             }
         }
     }
@@ -460,6 +587,16 @@ class BudgetEditorActivity : BaseActivity() {
         currentEntry.destination = etDestination.text.toString().trim()
         currentEntry.totalBudget = etTotalBudget.text.toString().toDoubleOrNull() ?: 0.0
         currentEntry.isAutoSplit = switchAutoSplit.isChecked
+
+        val destName = etDestination.text.toString().ifBlank { "this destination" }
+        if (minDestinationBudget > 0 && currentEntry.totalBudget < minDestinationBudget) {
+            Toast.makeText(
+                this,
+                "⚠️ Total budget cannot be less than ₹ %,d to visit %s".format(minDestinationBudget.toInt(), destName),
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
 
         // Save Trip Duration and Target Budget
         currentEntry.tripDays = etTripDays.text.toString().toIntOrNull() ?: 1

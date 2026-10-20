@@ -3,7 +3,10 @@ package com.echo.yatra
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
+import android.text.method.HideReturnsTransformationMethod
+import android.text.method.PasswordTransformationMethod
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -64,8 +67,18 @@ class RegActivity : BaseActivity() {
 
         val etEmail = findViewById<EditText>(R.id.email)
         val etPassword = findViewById<EditText>(R.id.password)
+        val cbShowPassword = findViewById<CheckBox>(R.id.cbShowPassword)
         val btnRegister = findViewById<Button>(R.id.submit)
         val back = findViewById<Button>(R.id.back)
+
+        cbShowPassword.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) {
+                etPassword.transformationMethod = HideReturnsTransformationMethod.getInstance()
+            } else {
+                etPassword.transformationMethod = PasswordTransformationMethod.getInstance()
+            }
+            etPassword.setSelection(etPassword.text.length)
+        }
 
         back.setOnClickListener { finish() }
 
@@ -116,7 +129,7 @@ class RegActivity : BaseActivity() {
                 if (task.isSuccessful) {
                     Log.d("GoogleSignIn", "signInWithCredential:success")
                     Toast.makeText(this, "Account created with Google!", Toast.LENGTH_SHORT).show()
-                    startActivity(Intent(this, dashboard::class.java))
+                    startActivity(Intent(this, Dashboard::class.java))
                     finish()
                 } else {
                     Log.w("GoogleSignIn", "signInWithCredential:failure", task.exception)

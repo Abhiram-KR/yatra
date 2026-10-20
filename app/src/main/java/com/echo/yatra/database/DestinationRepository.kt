@@ -7,6 +7,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.InputStreamReader
 
@@ -114,8 +115,13 @@ object DestinationRepository {
             weatherCondition = obj.get("weatherCondition")?.asString ?: "Pleasant"
             weatherTempC = obj.get("weatherTempC")?.asInt ?: 22
 
-            youtubeGuideId = obj.get("youtubeGuideId")?.asString ?: ""
-            youtubeShortId = obj.get("youtubeShortId")?.asString ?: ""
+            val rawGuide = obj.get("youtubeGuidePrompt")?.asString?.takeIf { it.isNotBlank() }
+                ?: obj.get("youtubeGuideId")?.asString ?: ""
+            val rawShort = obj.get("youtubeShortPrompt")?.asString?.takeIf { it.isNotBlank() }
+                ?: obj.get("youtubeShortId")?.asString ?: ""
+
+            youtubeGuideId = if (rawGuide.isNotBlank() && !isDummyOrSyntheticId(rawGuide)) rawGuide else "$name travel guide"
+            youtubeShortId = if (rawShort.isNotBlank() && !isDummyOrSyntheticId(rawShort)) rawShort else "$name travel shorts"
 
             placesToVisitJson = obj.get("placesToVisit")?.toString() ?: "[]"
             hotelsJson = obj.get("hotels")?.toString() ?: "[]"
@@ -143,6 +149,7 @@ object DestinationRepository {
             val withHttp = if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) "http://$trimmed" else trimmed
             candidates.add(withHttp)
         }
+        candidates.add("https://spot-ai-fzt9.onrender.com")
         candidates.add("http://localhost:8000")
         candidates.add("http://192.168.1.40:8000")
         candidates.add("http://10.0.2.2:8000")
@@ -158,8 +165,8 @@ object DestinationRepository {
                 val url = java.net.URL(targetUrl)
                 val conn = url.openConnection() as java.net.HttpURLConnection
                 conn.requestMethod = "GET"
-                conn.connectTimeout = 3000
-                conn.readTimeout = 4000
+                conn.connectTimeout = 6000
+                conn.readTimeout = 8000
                 conn.setRequestProperty("Accept", "application/json")
 
                 val responseCode = conn.responseCode
@@ -199,15 +206,74 @@ object DestinationRepository {
             }
         }
 
-        // Fallback: Re-seed Room DB from bundled assets
+        // Fallback 1: Sync directly from Cloud Firestore ("destinations" / "places")
         try {
-            ensurePrepopulated(context, force = true)
+            val firestore = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            val snap = firestore.collection("destinations").get().await()
+            val docs = if (snap != null && !snap.isEmpty) snap.documents else firestore.collection("places").get().await().documents
+            if (docs.isNotEmpty()) {
+                val entities = mutableListOf<DestinationEntity>()
+                for (doc in docs) {
+                    val name = doc.getString("name") ?: continue
+                    val rawImages = doc.get("images")
+                    val imagesJsonStr = when (rawImages) {
+                        is List<*> -> com.google.gson.Gson().toJson(rawImages)
+                        is String -> rawImages
+                        else -> "[]"
+                    }
+                    val placesJson = (doc.get("placesToVisit") as? List<*>)?.let { com.google.gson.Gson().toJson(it) } ?: "[]"
+                    val hotelsJson = (doc.get("hotels") as? List<*>)?.let { com.google.gson.Gson().toJson(it) } ?: "[]"
+                    val restJson = (doc.get("restaurants") as? List<*>)?.let { com.google.gson.Gson().toJson(it) } ?: "[]"
+
+                    val entity = DestinationEntity().apply {
+                        this.id = doc.id
+                        this.name = name
+                        this.location = doc.getString("location") ?: ""
+                        this.heroImage = doc.getString("heroImage") ?: ""
+                        this.coverImage = doc.getString("coverImage") ?: ""
+                        this.imagesJson = imagesJsonStr
+                        this.rating = doc.getString("rating") ?: "★ 4.8"
+                        this.budget = doc.getString("budget") ?: "Rs. 15,000"
+                        this.category = doc.getString("category") ?: "Culture"
+                        this.latitude = (doc.get("latitude") as? Number)?.toDouble() ?: 0.0
+                        this.longitude = (doc.get("longitude") as? Number)?.toDouble() ?: 0.0
+                        this.wikiSummary = doc.getString("wikiSummary") ?: doc.getString("description") ?: ""
+                        this.travelInfo = doc.getString("travelInfo") ?: ""
+                        this.youtubeGuideId = doc.getString("youtubeGuidePrompt") ?: doc.getString("youtubeGuideId") ?: ""
+                        this.youtubeShortId = doc.getString("youtubeShortPrompt") ?: doc.getString("youtubeShortId") ?: ""
+                        this.placesToVisitJson = placesJson
+                        this.hotelsJson = hotelsJson
+                        this.restaurantsJson = restJson
+                        this.updatedAt = (doc.get("updatedAt") as? Number)?.toLong() ?: System.currentTimeMillis()
+                    }
+                    entities.add(entity)
+                }
+                if (entities.isNotEmpty()) {
+                    dao.insertAll(entities)
+                    Log.d(TAG, "Successfully synced ${entities.size} destinations from Cloud Firestore into Room DB.")
+                    return@withContext SyncResult(
+                        success = true,
+                        count = entities.size,
+                        source = "Cloud Firestore",
+                        message = "Successfully synced ${entities.size} live destinations from Cloud Firestore!"
+                    )
+                }
+            }
+        } catch (fe: Exception) {
+            Log.w(TAG, "Firestore sync fallback error: ${fe.message}")
+        }
+
+        // Fallback 2: Only re-seed from local asset if Room DB has 0 records
+        try {
+            if (dao.destinationCount == 0) {
+                ensurePrepopulated(context, force = true)
+            }
             val count = dao.destinationCount
             return@withContext SyncResult(
                 success = true,
                 count = count,
-                source = "Preloaded Room DB Asset",
-                message = "Live Admin Server not reachable. Reseeded Room DB from local preloaded asset ($count destinations)."
+                source = "Local Room Database",
+                message = "Using local Room database ($count destinations)."
             )
         } catch (e: Exception) {
             return@withContext SyncResult(
@@ -274,12 +340,12 @@ object DestinationRepository {
         enrichData.add("weather", weatherObj)
 
         // 3. YouTube Media
-        if (entity.youtubeGuideId.isNotBlank()) {
-            enrichData.addProperty("youtube_guide_id", entity.youtubeGuideId)
-        }
-        if (entity.youtubeShortId.isNotBlank()) {
-            enrichData.addProperty("youtube_short_id", entity.youtubeShortId)
-        }
+        val guideVal = if (entity.youtubeGuideId.isNotBlank() && !isDummyOrSyntheticId(entity.youtubeGuideId)) entity.youtubeGuideId else "${entity.name} travel guide"
+        val shortVal = if (entity.youtubeShortId.isNotBlank() && !isDummyOrSyntheticId(entity.youtubeShortId)) entity.youtubeShortId else "${entity.name} travel shorts"
+        enrichData.addProperty("youtube_guide_id", guideVal)
+        enrichData.addProperty("youtube_short_id", shortVal)
+        enrichData.addProperty("youtube_guide_prompt", guideVal)
+        enrichData.addProperty("youtube_short_prompt", shortVal)
 
         // 4. Travel Info
         enrichData.addProperty("travel_info", entity.travelInfo)
@@ -442,5 +508,28 @@ object DestinationRepository {
             }
         }
         return trimmed
+    }
+
+    private fun isDummyOrSyntheticId(id: String?): Boolean {
+        if (id.isNullOrBlank()) return true
+        val trimmed = id.trim()
+        if (trimmed.contains(" ")) return true
+        if (trimmed == "Vu1gpNhbpUk" || trimmed == "C2KA9W9VuJk" ||
+            trimmed == "x8p_w0s8e9A" || trimmed == "d8f7s6d5f4g" ||
+            trimmed == "YnIffvXWq9E" || trimmed == "e0k6sE3Mv3Q" ||
+            trimmed == "3zQ9v7_v2s8" || trimmed == "eK0v5j4L5bU" ||
+            trimmed == "NBvPQcYXhHE" || trimmed == "jcdV1xxHxvg" ||
+            trimmed == "jQoUf_jE2Y8" || trimmed == "qK9w6X8u9nA" ||
+            trimmed == "WNiD8jddhiI" || trimmed == "vjhnX471uvY" ||
+            trimmed == "vYd3gN7F_oM" || trimmed == "kM0v9L8v7wA") {
+            return true
+        }
+        if (trimmed.endsWith("L9v8k7j6hA") || trimmed.endsWith("8s7d6f5g4h")) {
+            return true
+        }
+        if (trimmed.matches(Regex("^[a-z][0-9][a-z][0-9][a-z][0-9].*"))) {
+            return true
+        }
+        return false
     }
 }

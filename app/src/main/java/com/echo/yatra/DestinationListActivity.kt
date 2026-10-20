@@ -80,6 +80,11 @@ class DestinationListActivity : BaseActivity() {
                 intent.putExtra("DEST_LAT", travel.latitude)
                 intent.putExtra("DEST_LNG", travel.longitude)
             }
+            val searchQuery = etSearchDestination.text?.toString()?.trim()
+            if (!searchQuery.isNullOrBlank()) {
+                intent.putExtra("IS_FROM_SEARCH", true)
+                intent.putExtra("SEARCH_QUERY", searchQuery)
+            }
             startActivity(intent)
         }
         rvDestinations.adapter = adapter
@@ -90,8 +95,9 @@ class DestinationListActivity : BaseActivity() {
         // 1. Load from Room Database immediately (renders full 92 destinations instantly)
         loadDestinationsFromRoom()
 
-        // 2. Safely sync from Firestore
+        // 2. Safely sync from Firestore & register real-time updates
         fetchPlacesFromFirestore()
+        startDestinationLiveUpdates()
 
         etSearchDestination = findViewById(R.id.etSearchDestination)
         etSearchDestination.addTextChangedListener(object : TextWatcher {
@@ -180,7 +186,7 @@ class DestinationListActivity : BaseActivity() {
 
                     withContext(Dispatchers.Main) {
                         allDestinationsList.clear()
-                        allDestinationsList.addAll(roomModels)
+                        allDestinationsList.addAll(roomModels.sortedBy { it.place.lowercase().trim() })
                         filterDestinations()
                     }
                 }
@@ -190,113 +196,180 @@ class DestinationListActivity : BaseActivity() {
         }
     }
 
+    private var destinationsListenerRegistration: com.google.firebase.firestore.ListenerRegistration? = null
+
     private fun fetchPlacesFromFirestore() {
         val db = FirebaseFirestore.getInstance()
-        db.collection("places").get()
+        db.collection("destinations").get()
             .addOnSuccessListener { result ->
-                lifecycleScope.launch(Dispatchers.IO) {
-                    try {
-                        val roomDao = DestinationDatabase.getInstance(applicationContext).destinationDao()
-                        val firestorePlaces = mutableListOf<TravelModel>()
-
-                        for (document in result) {
-                            try {
-                                val name = document.getString("name") ?: document.get("name")?.toString() ?: "Unknown"
-                                
-                                val rawLoc = document.get("location")
-                                val locFromField = when (rawLoc) {
-                                    is String -> rawLoc
-                                    is Map<*, *> -> "${rawLoc["state"] ?: ""}, ${rawLoc["country"] ?: ""}".trim(',', ' ')
-                                    else -> ""
-                                }
-                                val state = document.getString("state") ?: ""
-                                val country = document.getString("country") ?: ""
-                                val stateCountry = if (state.isNotEmpty() && country.isNotEmpty()) "$state, $country" else state.ifEmpty { country }
-                                val locationStr = locFromField.ifBlank { stateCountry }.ifBlank { "India" }
-
-                                val coverImage = document.getString("coverImage")
-                                val heroImage = document.getString("heroImage")
-                                val singleImage = document.getString("image")
-                                val imagesList = (document.get("images") as? List<*>)?.mapNotNull { it?.toString() }
-                                val onlineImageUrl = coverImage ?: heroImage ?: singleImage ?: imagesList?.firstOrNull() ?: ""
-
-                                val ratingRaw = document.get("rating")
-                                val ratingStr = when (ratingRaw) {
-                                    is Number -> "★ $ratingRaw"
-                                    is String -> if (ratingRaw.startsWith("★") || ratingRaw.startsWith("⭐")) ratingRaw else "★ $ratingRaw"
-                                    else -> "★ 4.5"
-                                }
-
-                                val budgetRaw = document.get("budget")
-                                val budgetStr = when (budgetRaw) {
-                                    is Number -> "Rs. $budgetRaw"
-                                    is String -> budgetRaw
-                                    else -> "Rs. 15,000"
-                                }
-
-                                val (lat, lng) = extractCoordinatesSafely(document)
-
-                                // Cross-reference with Room for curated visual and data priority
-                                val localEntity = roomDao.getDestinationByIdIgnoreCase(document.id)
-                                    ?: roomDao.getDestinationByName(name)
-                                    ?: roomDao.searchSingleDestination(name)
-
-                                val finalImage: Any = if (localEntity != null && localEntity.heroImage.isNotBlank()) {
-                                    localEntity.heroImage
-                                } else if (localEntity != null && localEntity.coverImage.isNotBlank()) {
-                                    localEntity.coverImage
-                                } else if (onlineImageUrl.isNotBlank()) {
-                                    onlineImageUrl
-                                } else {
-                                    R.drawable.placeholder
-                                }
-
-                                val finalLat = if (lat != 0.0) lat else (localEntity?.latitude ?: 0.0)
-                                val finalLng = if (lng != 0.0) lng else (localEntity?.longitude ?: 0.0)
-                                val finalPrice = if (localEntity != null && localEntity.budget.isNotBlank()) localEntity.budget else budgetStr
-                                val finalRating = if (localEntity != null && localEntity.rating.isNotBlank()) localEntity.rating else ratingStr
-
-                                firestorePlaces.add(
-                                    TravelModel(
-                                        image = finalImage,
-                                        place = name,
-                                        location = locationStr,
-                                        rating = finalRating,
-                                        price = finalPrice,
-                                        id = document.id,
-                                        isPinned = PinnedLocationManager.isPinned(applicationContext, name),
-                                        latitude = finalLat,
-                                        longitude = finalLng,
-                                        category = localEntity?.category ?: document.getString("category") ?: ""
-                                    )
-                                )
-                            } catch (itemErr: Exception) {
-                                Log.e(TAG, "Error parsing Firestore place document ${document.id}", itemErr)
-                            }
+                if (result != null && !result.isEmpty) {
+                    processFirestorePlaces(result)
+                } else {
+                    db.collection("places").get()
+                        .addOnSuccessListener { fallbackResult ->
+                            processFirestorePlaces(fallbackResult)
                         }
-
-                        if (firestorePlaces.isNotEmpty()) {
-                            withContext(Dispatchers.Main) {
-                                val existingIds = firestorePlaces.map { it.id.lowercase() }.toSet()
-                                val existingNames = firestorePlaces.map { it.place.lowercase() }.toSet()
-                                val nonOverlappingRoom = allDestinationsList.filter {
-                                    it.id.lowercase() !in existingIds && it.place.lowercase() !in existingNames
-                                }
-                                allDestinationsList.clear()
-                                allDestinationsList.addAll(firestorePlaces)
-                                allDestinationsList.addAll(nonOverlappingRoom)
-
-                                filterDestinations()
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Error merging Firestore places into DestinationList", e)
-                    }
                 }
             }
-            .addOnFailureListener { e ->
-                Log.w(TAG, "Failed to fetch places from Firestore", e)
+            .addOnFailureListener {
+                db.collection("places").get()
+                    .addOnSuccessListener { fallbackResult ->
+                        processFirestorePlaces(fallbackResult)
+                    }
             }
+    }
+
+    private fun startDestinationLiveUpdates() {
+        try {
+            val db = FirebaseFirestore.getInstance()
+            destinationsListenerRegistration?.remove()
+            destinationsListenerRegistration = db.collection("destinations")
+                .addSnapshotListener { snapshots, error ->
+                    if (error != null) {
+                        Log.w(TAG, "Live destinations listen error: ${error.message}")
+                        return@addSnapshotListener
+                    }
+                    if (snapshots != null && !snapshots.isEmpty) {
+                        processFirestorePlaces(snapshots)
+                    }
+                }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error attaching live updates listener", e)
+        }
+    }
+
+    private fun processFirestorePlaces(result: com.google.firebase.firestore.QuerySnapshot) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val roomDao = DestinationDatabase.getInstance(applicationContext).destinationDao()
+                val firestorePlaces = mutableListOf<TravelModel>()
+
+                for (document in result) {
+                    try {
+                        val name = document.getString("name") ?: document.get("name")?.toString() ?: "Unknown"
+                        
+                        val rawLoc = document.get("location")
+                        val locFromField = when (rawLoc) {
+                            is String -> rawLoc
+                            is Map<*, *> -> "${rawLoc["state"] ?: ""}, ${rawLoc["country"] ?: ""}".trim(',', ' ')
+                            else -> ""
+                        }
+                        val state = document.getString("state") ?: ""
+                        val country = document.getString("country") ?: ""
+                        val stateCountry = if (state.isNotEmpty() && country.isNotEmpty()) "$state, $country" else state.ifEmpty { country }
+                        val locationStr = locFromField.ifBlank { stateCountry }.ifBlank { "India" }
+
+                        val coverImage = document.getString("coverImage")
+                        val heroImage = document.getString("heroImage")
+                        val singleImage = document.getString("image")
+                        val imagesList = (document.get("images") as? List<*>)?.mapNotNull { it?.toString() }
+                        val onlineImageUrl = (heroImage?.takeIf { it.isNotBlank() }
+                            ?: coverImage?.takeIf { it.isNotBlank() }
+                            ?: singleImage?.takeIf { it.isNotBlank() }
+                            ?: imagesList?.firstOrNull()?.takeIf { it.isNotBlank() }
+                            ?: "").trim()
+
+                        val ratingRaw = document.get("rating")
+                        val ratingStr = when (ratingRaw) {
+                            is Number -> "★ $ratingRaw"
+                            is String -> if (ratingRaw.startsWith("★") || ratingRaw.startsWith("⭐")) ratingRaw else "★ $ratingRaw"
+                            else -> "★ 4.5"
+                        }
+
+                        val budgetRaw = document.get("budget")
+                        val budgetStr = when (budgetRaw) {
+                            is Number -> "Rs. $budgetRaw"
+                            is String -> budgetRaw
+                            else -> "Rs. 15,000"
+                        }
+
+                        val (lat, lng) = extractCoordinatesSafely(document)
+
+                        val localEntity = roomDao.getDestinationByIdIgnoreCase(document.id)
+                            ?: roomDao.getDestinationByName(name)
+                            ?: roomDao.searchSingleDestination(name)
+
+                        // Online image configured in Admin portal ALWAYS takes precedence over bundled asset
+                        val finalImage: Any = if (onlineImageUrl.isNotBlank()) {
+                            onlineImageUrl
+                        } else if (localEntity != null && localEntity.heroImage.isNotBlank()) {
+                            localEntity.heroImage
+                        } else if (localEntity != null && localEntity.coverImage.isNotBlank()) {
+                            localEntity.coverImage
+                        } else {
+                            R.drawable.placeholder
+                        }
+
+                        val finalLat = if (lat != 0.0) lat else (localEntity?.latitude ?: 0.0)
+                        val finalLng = if (lng != 0.0) lng else (localEntity?.longitude ?: 0.0)
+                        val finalPrice = if (budgetStr.isNotBlank() && budgetStr != "Rs. 15,000") budgetStr else (localEntity?.budget ?: budgetStr)
+                        val finalRating = if (ratingStr.isNotBlank() && ratingStr != "★ 4.5") ratingStr else (localEntity?.rating ?: ratingStr)
+                        val finalCat = document.getString("category")?.takeIf { it.isNotBlank() } ?: (localEntity?.category ?: "")
+
+                        // Update local Room database so offline experience stays fresh
+                        if (localEntity != null) {
+                            if (onlineImageUrl.isNotBlank()) {
+                                localEntity.heroImage = onlineImageUrl
+                                localEntity.coverImage = onlineImageUrl
+                            }
+                            localEntity.rating = finalRating
+                            localEntity.budget = finalPrice
+                            if (finalCat.isNotBlank()) localEntity.category = finalCat
+                            roomDao.insert(localEntity)
+                        } else {
+                            val newEntity = com.echo.yatra.database.DestinationEntity().apply {
+                                this.id = document.id
+                                this.name = name
+                                this.location = locationStr
+                                this.heroImage = onlineImageUrl
+                                this.coverImage = onlineImageUrl
+                                this.rating = finalRating
+                                this.budget = finalPrice
+                                this.category = finalCat
+                                this.latitude = finalLat
+                                this.longitude = finalLng
+                            }
+                            roomDao.insert(newEntity)
+                        }
+
+                        firestorePlaces.add(
+                            TravelModel(
+                                image = finalImage,
+                                place = name,
+                                location = locationStr,
+                                rating = finalRating,
+                                price = finalPrice,
+                                id = document.id,
+                                isPinned = PinnedLocationManager.isPinned(applicationContext, name),
+                                latitude = finalLat,
+                                longitude = finalLng,
+                                category = finalCat
+                            )
+                        )
+                    } catch (itemErr: Exception) {
+                        Log.e(TAG, "Error parsing Firestore place document ${document.id}", itemErr)
+                    }
+                }
+
+                if (firestorePlaces.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        val updatedMap = firestorePlaces.associateBy { it.id.lowercase() }
+                        val merged = allDestinationsList.map { local ->
+                            updatedMap[local.id.lowercase()] ?: local
+                        }.toMutableList()
+                        val knownIds = merged.map { it.id.lowercase() }.toSet()
+                        firestorePlaces.forEach { if (it.id.lowercase() !in knownIds) merged.add(0, it) }
+
+                        allDestinationsList.clear()
+                        allDestinationsList.addAll(merged.sortedBy { it.place.lowercase().trim() })
+
+                        filterDestinations()
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error merging Firestore places into DestinationList", e)
+            }
+        }
     }
 
     private fun extractCoordinatesSafely(document: DocumentSnapshot): Pair<Double, Double> {
@@ -329,6 +402,11 @@ class DestinationListActivity : BaseActivity() {
             if (lat != 0.0 || lng != 0.0) return Pair(lat, lng)
         }
         return Pair(0.0, 0.0)
+    }
+
+    override fun onDestroy() {
+        destinationsListenerRegistration?.remove()
+        super.onDestroy()
     }
 
     companion object {

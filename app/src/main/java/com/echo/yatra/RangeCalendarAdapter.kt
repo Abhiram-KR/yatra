@@ -16,6 +16,7 @@ class RangeCalendarAdapter(
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvDay: TextView = view.findViewById(R.id.tvDay)
         val viewRangeBackground: View = view.findViewById(R.id.viewRangeBackground)
+        val viewTodaySquare: View = view.findViewById(R.id.viewTodaySquare)
         val viewSelectionCircle: View = view.findViewById(R.id.viewSelectionCircle)
     }
 
@@ -38,8 +39,27 @@ class RangeCalendarAdapter(
 
         // Reset views
         holder.viewRangeBackground.visibility = View.GONE
+        holder.viewTodaySquare.visibility = View.GONE
         holder.viewSelectionCircle.visibility = View.GONE
+        holder.itemView.alpha = 1.0f
+        holder.tvDay.setTypeface(null, android.graphics.Typeface.NORMAL)
         holder.tvDay.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.black))
+
+        // Visual handling for already passed dates (disabled/muted)
+        if (day.isPastDate) {
+            holder.tvDay.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.text_hint))
+            holder.itemView.alpha = 0.35f
+            holder.itemView.setOnClickListener {
+                onDateSelected(day)
+            }
+            return
+        }
+
+        // Distinct square shape for current day
+        if (day.isToday) {
+            holder.viewTodaySquare.visibility = View.VISIBLE
+            holder.tvDay.setTypeface(null, android.graphics.Typeface.BOLD)
+        }
 
         if (day.isSelected) {
             holder.viewSelectionCircle.visibility = View.VISIBLE
@@ -55,6 +75,9 @@ class RangeCalendarAdapter(
         } else if (day.isWithinRange) {
             holder.viewRangeBackground.visibility = View.VISIBLE
             holder.viewRangeBackground.setBackgroundResource(R.drawable.bg_calendar_range_mid)
+            holder.tvDay.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.black))
+        } else if (day.isToday) {
+            holder.tvDay.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.primary_yellow))
         }
 
         holder.itemView.setOnClickListener {

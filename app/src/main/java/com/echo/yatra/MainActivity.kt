@@ -23,7 +23,7 @@ class MainActivity : BaseActivity() {
             val currentUser = FirebaseAuth.getInstance().currentUser
             if (currentUser != null) {
                 // User is already signed in, navigate to dashboard
-                val intent = Intent(this, dashboard::class.java)
+                val intent = Intent(this, Dashboard::class.java)
                 startActivity(intent)
             } else {
                 // User is not signed in, navigate to Login

@@ -30,6 +30,7 @@
     <string name="new_password_hint">নতুন পাসওয়ার্ড</string>
     <string name="already_have_account">ইতিমধ্যে অ্যাকাউন্ট আছে? লগইন করুন</string>
     <string name="remember_me">আমাকে মনে রাখুন</string>
+    <string name="show_password">পাসওয়ার্ড দেখান</string>
     <string name="spot_ai">স্পট AI</string>
     <string name="back_desc">ফিরে যান</string>
     <string name="nexus_ai">নেক্সাস AI</string>
@@ -104,6 +105,7 @@
     <string name="add_quick_note_hint">একটি দ্রুত নোট যোগ করুন...</string>
     <string name="journey_insights">ভ্রমণ অন্তর্দৃষ্টি</string>
     <string name="distance">দূরত্ব</string>
+    <string name="you_are_here">আপনি এখানে আছেন !</string>
     <string name="locating">খোঁজা হচ্ছে...</string>
     <string name="traffic">ট্রাফিক</string>
     <string name="smooth_flow">স্বাভাবিক চলাচল</string>
@@ -238,6 +240,7 @@
     <string name="journey_title_hint">ভ্রমণের শিরোনাম...</string>
     <string name="today_prefix">📅 আজ</string>
     <string name="destination_journal_hint">📍 গন্তব্য...</string>
+    <string name="checklist_item_hint">চেকলিস্টের উপাদান...</string>
 
     <!-- Gallery -->
     <string name="trip_gallery">ভ্রমণ গ্যালারি</string>

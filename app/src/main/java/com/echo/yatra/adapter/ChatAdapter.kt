@@ -83,21 +83,24 @@ class ChatAdapter(
                 holder.tvTime.text = timeStr
                 
                 holder.btnSave?.let { btnSave ->
-                    btnSave.setBackgroundResource(
+                    btnSave.setImageResource(
                         if (message.isSaved) R.drawable.circle_white else R.drawable.circle_border_white
                     )
+                    btnSave.contentDescription = if (message.isSaved) "Remove from Chat History" else "Save to Chat History"
                     btnSave.setOnClickListener {
                         val newSavedState = !message.isSaved
                         message.isSaved = newSavedState
-                        btnSave.setBackgroundResource(
+                        btnSave.setImageResource(
                             if (newSavedState) R.drawable.circle_white else R.drawable.circle_border_white
                         )
+                        btnSave.contentDescription = if (newSavedState) "Remove from Chat History" else "Save to Chat History"
                         onSaveClick?.invoke(message, newSavedState)
                     }
                 }
             }
             is CalendarViewHolder -> {
-                // Interactive Calendar logic
+                // Interactive Calendar logic: restrict to current and future dates
+                holder.calendar.minDate = System.currentTimeMillis() - 1000L
                 holder.calendar.setOnDateChangeListener { _, year, month, dayOfMonth ->
                     // User can edit dates here
                 }
